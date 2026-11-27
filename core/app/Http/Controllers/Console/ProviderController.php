@@ -39,6 +39,7 @@ class ProviderController extends Controller
                         'model_id' => $m->model_id,
                         'label' => $m->label,
                         'is_enabled' => $m->is_enabled,
+                        'supports_tools' => $m->supports_tools,
                         'is_default' => $default?->id === $m->id,
                     ]),
                 ]),
@@ -72,6 +73,7 @@ class ProviderController extends Controller
                 'model_id' => $data['model_id'],
                 'label' => ($data['label'] ?? null) ?: $data['model_id'],
                 'is_default' => ! LlmModel::where('is_default', true)->exists(),
+                'supports_tools' => true,
                 'is_enabled' => true,
             ]);
         });

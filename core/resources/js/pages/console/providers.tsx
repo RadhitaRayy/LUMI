@@ -29,6 +29,7 @@ type Model = {
     model_id: string;
     label: string;
     is_enabled: boolean;
+    supports_tools: boolean;
     is_default: boolean;
 };
 
@@ -456,6 +457,7 @@ function ProviderCard({ provider }: { provider: Provider }) {
                             <Th className="border-t px-3.5">Label</Th>
                             <Th className="border-t px-3.5">ID model</Th>
                             <Th className="border-t px-3.5">Default</Th>
+                            <Th className="border-t px-3.5">Tools</Th>
                             <Th className="border-t px-3.5">Aktif</Th>
                             <Th className="border-t px-3.5">
                                 <span className="sr-only">Hapus</span>
@@ -499,6 +501,18 @@ function ProviderCard({ provider }: { provider: Provider }) {
                                             ? 'Default'
                                             : 'Jadikan default'}
                                     </button>
+                                </td>
+                                <td className="px-3.5 py-2.5">
+                                    <SwitchButton
+                                        checked={m.supports_tools}
+                                        label={`${m.label} mendukung tools`}
+                                        onChange={(on) =>
+                                            router.visit(updateModel(m.id), {
+                                                data: { supports_tools: on },
+                                                preserveScroll: true,
+                                            })
+                                        }
+                                    />
                                 </td>
                                 <td className="px-3.5 py-2.5">
                                     <SwitchButton

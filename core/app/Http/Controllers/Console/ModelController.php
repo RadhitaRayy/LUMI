@@ -33,6 +33,7 @@ class ModelController extends Controller
             'model_id' => $data['model_id'],
             'label' => ($data['label'] ?? null) ?: $data['model_id'],
             'is_default' => false,
+            'supports_tools' => true,
             'is_enabled' => true,
         ]);
 
@@ -43,9 +44,12 @@ class ModelController extends Controller
 
     public function update(Request $request, LlmModel $model): RedirectResponse
     {
-        $data = $request->validate(['is_enabled' => ['required', 'boolean']]);
+        $data = $request->validate([
+            'is_enabled' => ['sometimes', 'boolean'],
+            'supports_tools' => ['sometimes', 'boolean'],
+        ]);
 
-        if (! $data['is_enabled'] && $model->is_default) {
+        if (array_key_exists('is_enabled', $data) && ! $data['is_enabled'] && $model->is_default) {
             return back()->withErrors(['model' => 'Model default tidak bisa dinonaktifkan. Pilih default lain dulu.']);
         }
 
