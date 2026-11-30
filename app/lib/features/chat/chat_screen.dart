@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,10 +149,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _pickDocument() async {
     try {
-      final picked = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf', 'txt', 'md', 'csv', 'json'],
+      const group = XTypeGroup(
+        label: 'Documents',
+        extensions: <String>['pdf', 'txt', 'md', 'csv', 'json'],
+        mimeTypes: <String>[
+          'application/pdf',
+          'text/plain',
+          'text/markdown',
+          'text/csv',
+          'application/json',
+        ],
       );
+      final picked = await openFile(acceptedTypeGroups: const <XTypeGroup>[group]);
       if (picked == null || !mounted) return;
       final bytes = await picked.readAsBytes();
       await _uploadAttachment(filename: picked.name, bytes: bytes, isImage: false);
