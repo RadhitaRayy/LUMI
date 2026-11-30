@@ -43,7 +43,7 @@ class GenerateImageTool implements AgentTool
 
     public function description(): string
     {
-        return __('Generate an image from a text description.');
+        return __('Generate or edit an image from a text description.');
     }
 
     public function defaultMode(Role $role): string
@@ -77,10 +77,12 @@ class GenerateImageTool implements AgentTool
     {
         return new LlmToolDefinition(
             name: $this->name(),
-            description: 'Generate an image from a detailed visual description and attach it directly to the reply.',
+            description: 'Generate a new image from a visual prompt, or edit an existing image attached in the conversation (user photo or previously generated image) by passing source_attachment_id or edit_latest_image="true".',
             parameters: [
-                new LlmToolParam('prompt', 'string', 'Detailed description of the image to generate, including subject, style, lighting, and mood.'),
+                new LlmToolParam('prompt', 'string', 'Detailed description of the image to generate, or exact edits to apply to the reference image.'),
                 new LlmToolParam('aspect_ratio', 'enum', 'Desired image aspect ratio.', required: false, enum: self::ASPECT_RATIOS),
+                new LlmToolParam('source_attachment_id', 'string', 'Optional ID of an image attachment from this conversation to edit (shown as [Image attachment id: ...]). Omit when creating a brand-new image.', required: false),
+                new LlmToolParam('edit_latest_image', 'enum', 'Set to "true" if the user asks to edit the most recent image in the chat and no source_attachment_id was provided.', required: false, enum: ['true', 'false']),
             ],
         );
     }
@@ -94,6 +96,44 @@ class GenerateImageTool implements AgentTool
 
         $rawRatio = is_string($arguments['aspect_ratio'] ?? null) ? trim($arguments['aspect_ratio']) : '1:1';
         $aspectRatio = in_array($rawRatio, self::ASPECT_RATIOS, true) ? $rawRatio : '1:1';
+
+        $sourceId = is_string($arguments['source_attachment_id'] ?? null) ? trim($arguments['source_attachment_id']) : '';
+        $editLatest = ($arguments['edit_latest_image'] ?? null) === 'true' || ($arguments['edit_latest_image'] ?? null) === true;
+
+        $sourceImage = null;
+        if ($sourceId !== '' || $editLatest) {
+            /** @var Attachment|null $sourceAttachment */
+            $sourceAttachment = $sourceId !== ''
+                ? Attachment::query()
+                    ->where('user_id', $user->id)
+                    ->whereIn('kind', [Attachment::KIND_IMAGE, Attachment::KIND_GENERATED_IMAGE])
+                    ->whereKey($sourceId)
+                    ->first()
+                : Attachment::query()
+                    ->where('user_id', $user->id)
+                    ->whereIn('kind', [Attachment::KIND_IMAGE, Attachment::KIND_GENERATED_IMAGE])
+                    ->latest('created_at')
+                    ->latest('id')
+                    ->first();
+
+            if ($sourceAttachment === null || ! Storage::disk($sourceAttachment->disk)->exists($sourceAttachment->path)) {
+                return ToolExecutionResult::error(
+                    'Could not find the reference image to edit in this account.',
+                    __('Reference image not found'),
+                );
+            }
+
+            $sourceBytes = Storage::disk($sourceAttachment->disk)->get($sourceAttachment->path);
+            if (! is_string($sourceBytes) || $sourceBytes === '') {
+                return ToolExecutionResult::error('Could not read the reference image file.', __('Reference image unreadable'));
+            }
+
+            $sourceImage = [
+                'bytes' => $sourceBytes,
+                'mime' => $sourceAttachment->mime_type,
+                'name' => $sourceAttachment->original_name,
+            ];
+        }
 
         $settings = AppSetting::current();
         if (! $settings->image_gen_enabled) {
@@ -130,7 +170,7 @@ class GenerateImageTool implements AgentTool
         }
 
         try {
-            $generated = $this->generateBytes($driver, $model, $apiKey, $accountId, $prompt, $aspectRatio);
+            $generated = $this->generateBytes($driver, $model, $apiKey, $accountId, $prompt, $aspectRatio, $sourceImage);
         } catch (Throwable $e) {
             report($e);
 
@@ -142,7 +182,7 @@ class GenerateImageTool implements AgentTool
 
         $ext = $this->extensionForMime($generated['mime']);
         $ulid = (string) Str::ulid();
-        $disk = 'local';
+        $disk = (string) config('filesystems.attachments_disk', 'local');
         $path = "attachments/{$user->id}/{$ulid}.{$ext}";
 
         Storage::disk($disk)->put($path, $generated['bytes']);
@@ -160,8 +200,10 @@ class GenerateImageTool implements AgentTool
         ]);
 
         return ToolExecutionResult::ok(
-            output: 'Image generated successfully and attached directly to this assistant message. Briefly acknowledge or describe it without fabricating image URLs.',
-            summary: __('Image generated'),
+            output: $sourceImage !== null
+                ? 'Edited image created successfully and attached directly to this assistant message. Briefly acknowledge the edit without fabricating URLs.'
+                : 'Image generated successfully and attached directly to this assistant message. Briefly acknowledge or describe it without fabricating image URLs.',
+            summary: $sourceImage !== null ? __('Image edited') : __('Image generated'),
             attachment: $attachment,
             extraCredits: $creditCost,
         );
@@ -218,6 +260,7 @@ class GenerateImageTool implements AgentTool
     }
 
     /**
+     * @param  array{bytes: string, mime: string, name: string}|null  $sourceImage
      * @return array{bytes: string, mime: string}
      */
     private function generateBytes(
@@ -227,19 +270,38 @@ class GenerateImageTool implements AgentTool
         string $accountId,
         string $prompt,
         string $aspectRatio,
+        ?array $sourceImage = null,
     ): array {
         return match ($driver) {
-            self::DRIVER_OPENROUTER => $this->generateViaOpenRouter($model, $apiKey, $prompt, $aspectRatio),
-            self::DRIVER_CLOUDFLARE => $this->generateViaCloudflare($model, $apiKey, $accountId, $prompt),
+            self::DRIVER_OPENROUTER => $this->generateViaOpenRouter($model, $apiKey, $prompt, $aspectRatio, $sourceImage),
+            self::DRIVER_CLOUDFLARE => $this->generateViaCloudflare($model, $apiKey, $accountId, $prompt, $aspectRatio, $sourceImage),
             default => throw new RuntimeException("Unsupported driver: {$driver}"),
         };
     }
 
     /**
+     * @param  array{bytes: string, mime: string, name: string}|null  $sourceImage
      * @return array{bytes: string, mime: string}
      */
-    private function generateViaOpenRouter(string $model, string $apiKey, string $prompt, string $aspectRatio): array
-    {
+    private function generateViaOpenRouter(
+        string $model,
+        string $apiKey,
+        string $prompt,
+        string $aspectRatio,
+        ?array $sourceImage = null,
+    ): array {
+        $content = $sourceImage !== null
+            ? [
+                ['type' => 'text', 'text' => $prompt],
+                [
+                    'type' => 'image_url',
+                    'image_url' => [
+                        'url' => 'data:'.$sourceImage['mime'].';base64,'.base64_encode($sourceImage['bytes']),
+                    ],
+                ],
+            ]
+            : $prompt;
+
         $response = Http::timeout(90)
             ->withToken($apiKey)
             ->withHeaders([
@@ -250,7 +312,7 @@ class GenerateImageTool implements AgentTool
                 'model' => $model,
                 'modalities' => ['image', 'text'],
                 'messages' => [
-                    ['role' => 'user', 'content' => $prompt],
+                    ['role' => 'user', 'content' => $content],
                 ],
                 'image_config' => [
                     'aspect_ratio' => $aspectRatio,
@@ -272,22 +334,61 @@ class GenerateImageTool implements AgentTool
     }
 
     /**
+     * @param  array{bytes: string, mime: string, name: string}|null  $sourceImage
      * @return array{bytes: string, mime: string}
      */
-    private function generateViaCloudflare(string $model, string $apiKey, string $accountId, string $prompt): array
-    {
+    private function generateViaCloudflare(
+        string $model,
+        string $apiKey,
+        string $accountId,
+        string $prompt,
+        string $aspectRatio,
+        ?array $sourceImage = null,
+    ): array {
         $endpoint = sprintf(
             'https://api.cloudflare.com/client/v4/accounts/%s/ai/run/%s',
             rawurlencode($accountId),
             ltrim($model, '/'),
         );
 
-        $response = Http::timeout(90)
-            ->withToken($apiKey)
-            ->post($endpoint, [
-                'prompt' => $prompt,
-            ])
-            ->throw();
+        $isFlux2 = str_contains(strtolower($model), 'flux-2');
+
+        if ($sourceImage !== null && ! $isFlux2) {
+            throw new RuntimeException('Image editing on Cloudflare Workers AI requires a FLUX.2 model (e.g. @cf/black-forest-labs/flux-2-klein-4b).');
+        }
+
+        if ($isFlux2) {
+            [$width, $height] = match ($aspectRatio) {
+                '16:9' => [1024, 576],
+                '9:16' => [576, 1024],
+                '4:3' => [1024, 768],
+                default => [1024, 1024],
+            };
+
+            $request = Http::timeout(90)->withToken($apiKey)->asMultipart();
+            $multipart = [
+                ['name' => 'prompt', 'contents' => $prompt],
+                ['name' => 'width', 'contents' => (string) $width],
+                ['name' => 'height', 'contents' => (string) $height],
+            ];
+
+            if ($sourceImage !== null) {
+                $multipart[] = [
+                    'name' => 'input_image_0',
+                    'contents' => $sourceImage['bytes'],
+                    'filename' => $sourceImage['name'] !== '' ? $sourceImage['name'] : 'input.png',
+                ];
+            }
+
+            $response = $request->post($endpoint, $multipart)->throw();
+        } else {
+            $response = Http::timeout(90)
+                ->withToken($apiKey)
+                ->post($endpoint, [
+                    'prompt' => $prompt,
+                ])
+                ->throw();
+        }
 
         $contentType = strtolower((string) $response->header('Content-Type'));
         if (str_starts_with($contentType, 'image/')) {

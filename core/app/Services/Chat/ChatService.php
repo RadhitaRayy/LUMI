@@ -313,12 +313,17 @@ class ChatService
                     $body,
                 );
                 $text = trim($text."\n\n<attached_document name=\"{$safeName}\">\n{$body}\n</attached_document>");
-            } elseif ($includeImages && $attachment->kind === Attachment::KIND_IMAGE) {
-                $images[] = [
-                    'disk' => $attachment->disk,
-                    'path' => $attachment->path,
-                    'mime_type' => $attachment->mime_type,
-                ];
+            } elseif ($attachment->isImage()) {
+                $safeName = str_replace(['"', '<', '>', "\r", "\n"], '', $attachment->original_name);
+                $text = trim($text."\n\n[Image attachment id: {$attachment->id} ({$safeName})]");
+
+                if ($includeImages && $attachment->kind === Attachment::KIND_IMAGE) {
+                    $images[] = [
+                        'disk' => $attachment->disk,
+                        'path' => $attachment->path,
+                        'mime_type' => $attachment->mime_type,
+                    ];
+                }
             }
         }
 

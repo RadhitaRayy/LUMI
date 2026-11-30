@@ -48,6 +48,19 @@ class MessageController extends Controller
             // at 120 s (PrismChatDriver), which then ends the answer with an error instead of a fatal.
             set_time_limit(180);
 
+            if (! app()->runningUnitTests()) {
+                if (function_exists('ini_set')) {
+                    @ini_set('zlib.output_compression', '0');
+                    @ini_set('output_buffering', '0');
+                }
+                while (ob_get_level() > 0) {
+                    @ob_end_flush();
+                }
+            }
+
+            echo ": connected\n\n";
+            flush();
+
             $chat->stream(
                 $turn,
                 function (string $event, array $data) {

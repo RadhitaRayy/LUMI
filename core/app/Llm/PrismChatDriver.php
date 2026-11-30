@@ -40,9 +40,12 @@ class PrismChatDriver implements ChatDriver
 
     public function stream(ResolvedModel $model, string $systemPrompt, array $messages, array $tools = []): iterable
     {
+        $mappedMessages = $this->mapMessages($messages);
+        $hasImages = $this->hasImages($messages);
+
         $request = $this->request($model)
             ->withSystemPrompt($systemPrompt)
-            ->withMessages($this->mapMessages($messages))
+            ->withMessages($mappedMessages)
             ->withMaxTokens(self::MAX_TOKENS)
             ->withMaxSteps(1);
 
@@ -72,7 +75,7 @@ class PrismChatDriver implements ChatDriver
         } catch (LlmException $e) {
             throw $e;
         } catch (Throwable $e) {
-            throw $this->translate($e);
+            throw $this->translate($e, hasImages: $hasImages);
         }
     }
 
@@ -193,16 +196,16 @@ class PrismChatDriver implements ChatDriver
         return $tool;
     }
 
-    private function translate(Throwable $e): LlmException
+    private function translate(Throwable $e, bool $hasImages = false): LlmException
     {
         $status = $this->statusOf($e);
-        $message = $e->getMessage();
+        $message = $this->fullErrorText($e);
 
         if (in_array($status, [400, 404, 422], true) && $this->looksLikeToolsUnsupported($message)) {
             return new LlmException(LlmException::TOOLS_UNSUPPORTED, $message, $e);
         }
 
-        if (in_array($status, [400, 404, 422], true) && $this->looksLikeVisionUnsupported($message)) {
+        if (in_array($status, [400, 404, 422], true) && ($hasImages || $this->looksLikeVisionUnsupported($message))) {
             return new LlmException(LlmException::VISION_UNSUPPORTED, $message, $e);
         }
 
@@ -217,6 +220,20 @@ class PrismChatDriver implements ChatDriver
         };
 
         return new LlmException($code, $message, $e);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $messages
+     */
+    private function hasImages(array $messages): bool
+    {
+        foreach ($messages as $m) {
+            if (is_array($m['images'] ?? null) && $m['images'] !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function classifyErrorMessage(string $message): string
@@ -268,6 +285,27 @@ class PrismChatDriver implements ChatDriver
         }
 
         return null;
+    }
+
+    /**
+     * Walks the exception chain and includes any upstream HTTP error body (Prism omits the JSON body from its message).
+     */
+    private function fullErrorText(Throwable $e): string
+    {
+        $parts = [];
+        for ($cur = $e; $cur !== null; $cur = $cur->getPrevious()) {
+            if ($cur->getMessage() !== '') {
+                $parts[] = $cur->getMessage();
+            }
+            if ($cur instanceof RequestException) {
+                $body = trim($cur->response->body());
+                if ($body !== '') {
+                    $parts[] = $body;
+                }
+            }
+        }
+
+        return implode(' | ', array_unique($parts));
     }
 
     private function isConnectionProblem(Throwable $e): bool

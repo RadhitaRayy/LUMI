@@ -225,6 +225,7 @@ class AgentOrchestrator
         $status = 'complete';
         $errorCode = null;
         $retriedWithoutTools = false;
+        $retriedWithoutVision = false;
 
         try {
             for ($step = $startStep; $step < self::MAX_STEPS; $step++) {
@@ -264,6 +265,26 @@ class AgentOrchestrator
                         $emit('notice', [
                             'code' => 'tools_unsupported_fallback',
                             'message' => __('This model does not support tools. Continuing with standard chat.'),
+                        ]);
+                        $step--;
+
+                        continue;
+                    }
+
+                    if (
+                        $step === 0
+                        && ! $retriedWithoutVision
+                        && $e->errorCode === LlmException::VISION_UNSUPPORTED
+                    ) {
+                        $retriedWithoutVision = true;
+                        $messages = array_map(static function (array $m): array {
+                            unset($m['images']);
+
+                            return $m;
+                        }, $messages);
+                        $emit('notice', [
+                            'code' => 'vision_unsupported_fallback',
+                            'message' => __('This chat model cannot inspect photos directly. Image editing and text replies still work.'),
                         ]);
                         $step--;
 

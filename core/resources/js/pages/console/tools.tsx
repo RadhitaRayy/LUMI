@@ -64,7 +64,7 @@ const selectClass =
 
 const defaultImageModel = (driver: ImageGenDriver) =>
     driver === 'cloudflare'
-        ? '@cf/black-forest-labs/flux-1-schnell'
+        ? '@cf/black-forest-labs/flux-2-klein-4b'
         : 'google/gemini-2.5-flash-image-preview';
 
 export default function ToolsPage({ tools, webSearch, imageGen }: Props) {

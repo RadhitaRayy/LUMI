@@ -40,7 +40,7 @@ class AttachmentController extends Controller
         $ext = strtolower((string) ($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin'));
         $isImage = str_starts_with($mime, 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true);
 
-        $disk = 'local';
+        $disk = (string) config('filesystems.attachments_disk', 'local');
         $storedPath = $file->store("attachments/{$user->id}", $disk);
         abort_unless(is_string($storedPath) && $storedPath !== '', 500, 'Failed to store attachment.');
 
