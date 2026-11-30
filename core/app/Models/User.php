@@ -33,6 +33,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Role $role
  * @property bool $is_blocked
  * @property int|null $daily_quota
+ * @property float|null $monthly_credits
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read UserPersona|null $persona
@@ -62,7 +63,35 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->role === Role::Superadmin;
     }
 
-    /** Daily message limit when chatting with the platform key. */
+    /** Monthly credit limit when chatting with the platform key (1 credit = 1,000 tokens). */
+    public function effectiveMonthlyCredits(): float
+    {
+        return round((float) ($this->monthly_credits ?? AppSetting::current()->default_monthly_credits), 2);
+    }
+
+    /** Start of the billing/reset month in Asia/Jakarta time. */
+    public static function creditsPeriodStart(?Carbon $month = null): Carbon
+    {
+        return ($month ? $month->copy()->setTimezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta'))->startOfMonth();
+    }
+
+    /** Platform-key credits consumed in the given month (default: current month, Asia/Jakarta). */
+    public function platformCreditsUsedInMonth(?Carbon $month = null): float
+    {
+        $start = self::creditsPeriodStart($month);
+        $end = $start->copy()->endOfMonth();
+
+        $sum = LlmUsage::query()
+            ->where('user_id', $this->id)
+            ->where('key_source', 'platform')
+            ->where('status', '!=', 'error')
+            ->whereBetween('created_at', [$start->copy()->utc(), $end->copy()->utc()])
+            ->sum('credits_used');
+
+        return round((float) $sum, 2);
+    }
+
+    /** Daily message limit when chatting with the platform key (legacy helper). */
     public function effectiveDailyQuota(): int
     {
         return $this->daily_quota ?? AppSetting::current()->default_daily_quota;
@@ -150,6 +179,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'role' => Role::class,
             'is_blocked' => 'boolean',
             'daily_quota' => 'integer',
+            'monthly_credits' => 'float',
         ];
     }
 }

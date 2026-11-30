@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\ActionController;
 use App\Http\Controllers\Api\V1\AiKeyController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\CreditController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -51,6 +52,7 @@ Route::prefix('v1')->group(function () {
         Route::get('me', [MeController::class, 'show']);
         Route::patch('me', [MeController::class, 'update']);
         Route::put('me/password', [MeController::class, 'updatePassword']);
+        Route::get('me/credits', [CreditController::class, 'index']);
         Route::get('me/persona', [PersonaController::class, 'show']);
         Route::put('me/persona', [PersonaController::class, 'update']);
 

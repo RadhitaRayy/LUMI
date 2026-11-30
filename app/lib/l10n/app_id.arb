@@ -128,7 +128,7 @@
   "verified": "Terverifikasi",
   "quotaUsed": "{used} dari {limit} pesan terpakai",
   "quotaNote": "Kuota harian key Lumi. Reset tiap pukul 00.00 WIB. Pakai key sendiri untuk tanpa batas.",
-  "ownKeyNote": "Key AI kamu sedang dipakai, jadi tidak ada batas harian.",
+  "ownKeyNote": "Key AI kamu sedang dipakai, jadi tidak ada batas kredit bulanan.",
   "myAiKey": "Kunci AI saya",
   "notSet": "Belum diatur",
   "statusOn": "Aktif",
@@ -168,7 +168,7 @@
   "testAgain": "Uji ulang",
   "removeKey": "Hapus key",
   "removeKeyTitle": "Hapus key ini?",
-  "removeKeyBody": "Lumi kembali memakai key Lumi dengan kuota {limit} pesan per hari.",
+  "removeKeyBody": "Lumi kembali memakai key Lumi dengan {limit} kredit gratis per bulan.",
   "keyRemoved": "Key dihapus",
   "keyStatusOn": "Aktif · diuji {when}",
   "keyStatusOff": "Nonaktif · pakai key Lumi",
@@ -194,8 +194,8 @@
   "sessionEndedTitle": "Sesi berakhir",
   "sessionEndedBody": "Akunmu dikeluarkan dari perangkat ini, dari perangkat lain atau karena password diganti. Masuk lagi untuk lanjut.",
   "signInAgain": "Masuk lagi",
-  "quotaTitle": "Kuota hari ini habis",
-  "quotaBody": "Lumi istirahat dulu, kuota reset pukul 00.00 WIB. Pakai key AI sendiri supaya bisa lanjut tanpa batas.",
+  "quotaTitle": "Kredit bulan ini habis",
+  "quotaBody": "Lumi istirahat dulu, kredit gratis reset tiap tanggal 1 bulan depan. Pakai key AI sendiri supaya bisa lanjut tanpa batas.",
   "setUpAiKey": "Atur Kunci AI",
   "catSleeping": "Lumi si kucing tertidur",
 
@@ -300,5 +300,15 @@
   "networkInspectorHeaders": "Header",
   "networkInspectorBody": "Body",
   "networkInspectorSseEvents": "Event SSE",
-  "networkInspectorNoBody": "Body kosong"
+  "networkInspectorNoBody": "Body kosong",
+
+  "creditsTitle": "Kredit",
+  "creditsUsedLabel": "Kredit terpakai",
+  "creditsLeft": "Sisa {amount} kredit",
+  "creditsSince": "Sejak {date}",
+  "creditsDeducted": "−{amount} kredit",
+  "creditsPrevMonth": "Bulan sebelumnya",
+  "creditsNextMonth": "Bulan berikutnya",
+  "creditsEmptyTitle": "Belum ada pemakaian bulan ini",
+  "creditsEmptyBody": "Jawaban yang memakai key platform akan tercatat di sini beserta potongan kreditnya."
 }

@@ -28,14 +28,14 @@ type UserRow = {
     is_blocked: boolean;
     email_verified: boolean;
     own_key: boolean;
-    quota_used: number | null;
-    quota_limit: number;
+    credits_used: number | null;
+    credits_limit: number;
     devices: number;
 };
 
 type UserDetail = UserRow & {
     joined: string | null;
-    daily_quota: number | null;
+    monthly_credits: number | null;
     can_block: boolean;
     ai_key: {
         driver: string;
@@ -179,7 +179,9 @@ export default function Users({
                                     <tr className="text-left text-muted-foreground">
                                         <Th className="px-4">User</Th>
                                         <Th className="px-4">Status</Th>
-                                        <Th className="px-4">Kuota hari ini</Th>
+                                        <Th className="px-4">
+                                            Kredit bulan ini
+                                        </Th>
                                         <Th className="px-4">Key AI</Th>
                                         <Th className="px-4">Perangkat</Th>
                                     </tr>
@@ -290,22 +292,22 @@ function StatusPill({ user }: { user: UserRow }) {
 }
 
 function QuotaBar({ user }: { user: UserRow }) {
-    if (user.quota_used === null) {
+    if (user.credits_used === null) {
         return <span className="text-muted-foreground">Tidak dihitung</span>;
     }
 
     const pct =
-        user.quota_limit > 0
+        user.credits_limit > 0
             ? Math.min(
                   100,
-                  Math.round((user.quota_used / user.quota_limit) * 100),
+                  Math.round((user.credits_used / user.credits_limit) * 100),
               )
             : 100;
 
     return (
-        <div className="flex min-w-[120px] flex-col gap-1.5">
-            <span>
-                {user.quota_used} / {user.quota_limit}
+        <div className="flex min-w-[130px] flex-col gap-1.5">
+            <span className="font-mono text-xs">
+                {user.credits_used.toFixed(2)} / {user.credits_limit}
             </span>
             <span
                 aria-hidden="true"
@@ -322,14 +324,17 @@ function QuotaBar({ user }: { user: UserRow }) {
 
 function UserPanel({ user }: { user: UserDetail }) {
     const form = useForm({
-        daily_quota: user.daily_quota === null ? '' : String(user.daily_quota),
+        monthly_credits:
+            user.monthly_credits === null ? '' : String(user.monthly_credits),
     });
 
     const saveQuota = (e: React.FormEvent) => {
         e.preventDefault();
         form.transform((data) => ({
-            daily_quota:
-                data.daily_quota === '' ? null : Number(data.daily_quota),
+            monthly_credits:
+                data.monthly_credits === ''
+                    ? null
+                    : Number(data.monthly_credits),
         }));
         form.submit(quota(user.id), { preserveScroll: true });
     };
@@ -375,18 +380,19 @@ function UserPanel({ user }: { user: UserDetail }) {
                     htmlFor="quota-input"
                     className="text-[13px] text-muted-foreground"
                 >
-                    Kuota harian (key platform)
+                    Kredit bulanan (key platform)
                 </Label>
                 <div className="flex gap-2">
                     <Input
                         id="quota-input"
                         type="number"
                         min={0}
-                        value={form.data.daily_quota}
+                        step="any"
+                        value={form.data.monthly_credits}
                         onChange={(e) =>
-                            form.setData('daily_quota', e.target.value)
+                            form.setData('monthly_credits', e.target.value)
                         }
-                        placeholder={`${user.quota_limit} (ikut default)`}
+                        placeholder={`${user.credits_limit} (ikut default)`}
                         className="h-11"
                     />
                     <Button
@@ -397,10 +403,10 @@ function UserPanel({ user }: { user: UserDetail }) {
                         Simpan
                     </Button>
                 </div>
-                <InputError message={form.errors.daily_quota} />
+                <InputError message={form.errors.monthly_credits} />
                 <span className="text-xs text-muted-foreground">
-                    Kosongkan untuk ikut kuota default. Pesan dengan key sendiri
-                    tidak dihitung.
+                    Kosongkan untuk ikut kredit default (1 kredit = 1.000
+                    token). Key sendiri tidak dihitung.
                 </span>
             </form>
 

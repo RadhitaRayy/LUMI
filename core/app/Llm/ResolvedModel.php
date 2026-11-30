@@ -19,6 +19,7 @@ final readonly class ResolvedModel
         public string $apiKey,
         public string $modelId,
         public bool $supportsTools = true,
+        public float $creditMultiplier = 1.0,
     ) {}
 
     public function isUserKey(): bool

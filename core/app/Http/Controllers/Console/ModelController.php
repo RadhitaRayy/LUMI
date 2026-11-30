@@ -47,6 +47,7 @@ class ModelController extends Controller
         $data = $request->validate([
             'is_enabled' => ['sometimes', 'boolean'],
             'supports_tools' => ['sometimes', 'boolean'],
+            'credit_multiplier' => ['sometimes', 'numeric', 'min:0.1', 'max:100'],
         ]);
 
         if (array_key_exists('is_enabled', $data) && ! $data['is_enabled'] && $model->is_default) {

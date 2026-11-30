@@ -109,8 +109,13 @@ class _AiKeyScreenState extends ConsumerState<AiKeyScreen> with SingleTickerProv
 
   Future<void> _remove() async {
     final l = context.l10n;
-    final limit = ref.read(sessionProvider).user?.quota.dailyLimit ?? 0;
-    final ok = await confirmSheet(context, title: l.removeKeyTitle, body: l.removeKeyBody(limit), confirmLabel: l.removeKey);
+    final limit = ref.read(sessionProvider).user?.credits.monthlyLimit ?? 0;
+    final ok = await confirmSheet(
+      context,
+      title: l.removeKeyTitle,
+      body: l.removeKeyBody(formatCredits(limit)),
+      confirmLabel: l.removeKey,
+    );
     if (!ok) return;
     try {
       await ref.read(aiKeyProvider.notifier).remove();

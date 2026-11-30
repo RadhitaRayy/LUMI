@@ -18,7 +18,7 @@ describe('register', function () {
             ->assertJsonPath('user.email', 'rayy@example.com')
             ->assertJsonPath('user.role', 'user')
             ->assertJsonPath('user.email_verified', false)
-            ->assertJsonStructure(['user' => ['id', 'name', 'quota'], 'token']);
+            ->assertJsonStructure(['user' => ['id', 'name', 'credits'], 'token']);
 
         $user = User::where('email', 'rayy@example.com')->firstOrFail();
         expect($user->role)->toBe(Role::User)

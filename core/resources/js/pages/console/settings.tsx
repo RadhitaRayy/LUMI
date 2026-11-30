@@ -11,7 +11,7 @@ import { edit, update } from '@/routes/console/settings';
 type Settings = {
     registration_open: boolean;
     require_email_verification: boolean;
-    default_daily_quota: number;
+    default_monthly_credits: number;
     system_prompt: string;
     updated_at: string | null;
 };
@@ -31,7 +31,7 @@ export default function SettingsPage({
     const form = useForm({
         registration_open: settings.registration_open,
         require_email_verification: settings.require_email_verification,
-        default_daily_quota: settings.default_daily_quota,
+        default_monthly_credits: settings.default_monthly_credits,
         system_prompt: settings.system_prompt,
     });
 
@@ -108,33 +108,35 @@ export default function SettingsPage({
                         </h2>
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="quota" className="text-sm">
-                                Kuota harian default
+                                Kredit bulanan default
                             </Label>
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <Input
                                     id="quota"
                                     type="number"
                                     min={0}
-                                    value={form.data.default_daily_quota}
+                                    step="any"
+                                    value={form.data.default_monthly_credits}
                                     onChange={(e) =>
                                         form.setData(
-                                            'default_daily_quota',
+                                            'default_monthly_credits',
                                             Number(e.target.value),
                                         )
                                     }
-                                    className="h-11 w-[120px]"
+                                    className="h-11 w-[140px]"
                                 />
                                 <span className="text-sm text-muted-foreground">
-                                    jawaban per user per hari, key platform saja
+                                    kredit per user per bulan (1 kredit = 1.000
+                                    token), key platform saja
                                 </span>
                             </div>
                             <InputError
-                                message={form.errors.default_daily_quota}
+                                message={form.errors.default_monthly_credits}
                             />
                             <span className="text-xs text-muted-foreground">
-                                Kuota per user bisa diatur di halaman Users.
-                                Jawaban yang gagal karena provider tidak
-                                dihitung.
+                                Kredit per user bisa diatur di halaman Users.
+                                Reset tiap tanggal 1 (WIB). Jawaban gagal tidak
+                                memotong kredit.
                             </span>
                         </div>
                         <div className="flex flex-col gap-2">

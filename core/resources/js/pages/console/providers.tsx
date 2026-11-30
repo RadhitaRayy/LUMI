@@ -30,6 +30,7 @@ type Model = {
     label: string;
     is_enabled: boolean;
     supports_tools: boolean;
+    credit_multiplier: number;
     is_default: boolean;
 };
 
@@ -457,6 +458,7 @@ function ProviderCard({ provider }: { provider: Provider }) {
                             <Th className="border-t px-3.5">Label</Th>
                             <Th className="border-t px-3.5">ID model</Th>
                             <Th className="border-t px-3.5">Default</Th>
+                            <Th className="border-t px-3.5">Bobot kredit</Th>
                             <Th className="border-t px-3.5">Tools</Th>
                             <Th className="border-t px-3.5">Aktif</Th>
                             <Th className="border-t px-3.5">
@@ -501,6 +503,29 @@ function ProviderCard({ provider }: { provider: Provider }) {
                                             ? 'Default'
                                             : 'Jadikan default'}
                                     </button>
+                                </td>
+                                <td className="px-3.5 py-2.5">
+                                    <select
+                                        aria-label={`Bobot kredit ${m.label}`}
+                                        value={String(m.credit_multiplier)}
+                                        onChange={(e) =>
+                                            router.visit(updateModel(m.id), {
+                                                data: {
+                                                    credit_multiplier: Number(
+                                                        e.target.value,
+                                                    ),
+                                                },
+                                                preserveScroll: true,
+                                            })
+                                        }
+                                        className="h-9 rounded-lg border border-input bg-background px-2 font-mono text-xs"
+                                    >
+                                        <option value="0.5">0.5×</option>
+                                        <option value="1">1×</option>
+                                        <option value="2">2×</option>
+                                        <option value="3">3×</option>
+                                        <option value="5">5×</option>
+                                    </select>
                                 </td>
                                 <td className="px-3.5 py-2.5">
                                     <SwitchButton

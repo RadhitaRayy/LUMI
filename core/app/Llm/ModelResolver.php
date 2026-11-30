@@ -41,6 +41,7 @@ class ModelResolver
             apiKey: (string) $model->provider->api_key,
             modelId: $model->model_id,
             supportsTools: $model->supports_tools,
+            creditMultiplier: $model->credit_multiplier > 0 ? $model->credit_multiplier : 1.0,
         );
     }
 }

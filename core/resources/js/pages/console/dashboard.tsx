@@ -30,7 +30,7 @@ type Props = {
         last_tested_at: string | null;
         last_error: string | null;
     } | null;
-    defaultQuota: number;
+    defaultCredits: number;
     recentErrors: {
         id: number;
         at: string | null;
@@ -46,7 +46,7 @@ export default function Dashboard({
     stats,
     series,
     defaultModel,
-    defaultQuota,
+    defaultCredits,
     recentErrors,
 }: Props) {
     return (
@@ -144,9 +144,11 @@ export default function Dashboard({
                                             : 'Belum pernah'}
                                     </dd>
                                     <dt className="text-muted-foreground">
-                                        Kuota default
+                                        Kredit default
                                     </dt>
-                                    <dd>{defaultQuota} pesan / user / hari</dd>
+                                    <dd>
+                                        {defaultCredits} kredit / user / bulan
+                                    </dd>
                                 </dl>
                             </>
                         ) : (

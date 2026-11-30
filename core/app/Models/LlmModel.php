@@ -13,10 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $label
  * @property bool $is_default
  * @property bool $supports_tools
+ * @property float $credit_multiplier
  * @property bool $is_enabled
  * @property-read LlmProvider $provider
  */
-#[Fillable(['llm_provider_id', 'model_id', 'label', 'is_default', 'supports_tools', 'is_enabled'])]
+#[Fillable(['llm_provider_id', 'model_id', 'label', 'is_default', 'supports_tools', 'credit_multiplier', 'is_enabled'])]
 class LlmModel extends Model
 {
     protected function casts(): array
@@ -24,6 +25,7 @@ class LlmModel extends Model
         return [
             'is_default' => 'boolean',
             'supports_tools' => 'boolean',
+            'credit_multiplier' => 'float',
             'is_enabled' => 'boolean',
         ];
     }

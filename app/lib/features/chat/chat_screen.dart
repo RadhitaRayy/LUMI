@@ -92,7 +92,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ? ''
                   : user.usesOwnKey
                   ? l.usingOwnKey
-                  : l.quotaLeft(user.quota.remaining),
+                  : l.creditsLeft(formatCredits(user.credits.remaining)),
               initial: user?.initial ?? '?',
               onMenu: () => _scaffold.currentState?.openDrawer(),
               onSettings: () => Navigator.of(context).push(lumiRoute<void>(const SettingsScreen())),

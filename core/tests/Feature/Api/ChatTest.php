@@ -123,10 +123,10 @@ describe('chat streaming', function () {
         expect(Message::count())->toBe(0);
     });
 
-    it('stops platform-key chat when the daily quota is used up', function () {
+    it('stops platform-key chat when monthly credits are used up', function () {
         withPlatformModel();
         fakeLlm(['ok']);
-        AppSetting::current()->update(['default_daily_quota' => 2]);
+        AppSetting::current()->update(['default_monthly_credits' => 0.04]);
         [$user, $token] = userWithToken();
         $conversation = $user->conversations()->create();
 
@@ -138,14 +138,14 @@ describe('chat streaming', function () {
         $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'hai lagi'])
             ->assertStatus(429)
             ->assertJsonPath('code', 'quota_exceeded')
-            ->assertJsonPath('daily_limit', 2);
+            ->assertJsonPath('monthly_limit', 0.04);
 
         $this->withToken($token)->getJson('/api/v1/me')
-            ->assertJsonPath('user.quota.used_today', 2)
-            ->assertJsonPath('user.quota.remaining', 0);
+            ->assertJsonPath('user.credits.used_this_month', 0.04)
+            ->assertJsonPath('user.credits.remaining', 0);
     });
 
-    it('does not charge the quota for answers the provider failed to give', function () {
+    it('does not charge credits for answers the provider failed to give', function () {
         withPlatformModel();
         fakeLlm([], failWith: new LlmException(LlmException::RATE_LIMITED, '429'));
         [$user, $token] = userWithToken();
@@ -154,7 +154,7 @@ describe('chat streaming', function () {
         $this->withToken($token)->post("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'hai'])
             ->assertOk()->streamedContent();
 
-        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.quota.used_today', 0);
+        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.credits.used_this_month', 0);
     });
 
     it('marks answers that were cut off as failed, so they stop counting and stop "typing"', function () {
@@ -171,7 +171,7 @@ describe('chat streaming', function () {
             ->and($live->fresh()->status)->toBe('streaming');
     });
 
-    it('keeps counting the quota after the conversation is deleted', function () {
+    it('keeps counting credits after the conversation is deleted', function () {
         withPlatformModel();
         fakeLlm(['ok']);
         [$user, $token] = userWithToken();
@@ -181,7 +181,7 @@ describe('chat streaming', function () {
             ->assertOk()->streamedContent();
         $this->withToken($token)->deleteJson("/api/v1/conversations/{$conversation->id}")->assertOk();
 
-        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.quota.used_today', 1);
+        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.credits.used_this_month', 0.02);
     });
 
     it('counts answers that are still streaming', function () {
@@ -194,10 +194,10 @@ describe('chat streaming', function () {
         expect($user->platformMessagesToday())->toBe(1);
     });
 
-    it("uses the user's own key and does not count it against the quota", function () {
+    it("uses the user's own key and does not count it against monthly credits", function () {
         withPlatformModel();
         $fake = fakeLlm(['pakai key sendiri']);
-        AppSetting::current()->update(['default_daily_quota' => 0]);
+        AppSetting::current()->update(['default_monthly_credits' => 0]);
         [$user, $token] = userWithToken();
         $user->aiKey()->create([
             'driver' => 'openai_compatible',
@@ -215,11 +215,12 @@ describe('chat streaming', function () {
         expect($events[0][1]['key_source'])->toBe('user')
             ->and($fake->calls[0]['model']->apiKey)->toBe('nvapi-user-own-key-9876')
             ->and($fake->calls[0]['model']->baseUrl)->toBe('https://integrate.api.nvidia.com/v1')
-            ->and(LlmUsage::sole()->key_source)->toBe('user');
+            ->and(LlmUsage::sole()->key_source)->toBe('user')
+            ->and(LlmUsage::sole()->credits_used)->toBe(0.0);
 
         $this->withToken($token)->getJson('/api/v1/me')
             ->assertJsonPath('user.ai_key_source', 'user')
-            ->assertJsonPath('user.quota.used_today', 0);
+            ->assertJsonPath('user.credits.used_this_month', 0);
     });
 
     it('reports provider failures in the stream and keeps the partial answer', function () {

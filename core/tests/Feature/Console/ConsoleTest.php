@@ -118,15 +118,15 @@ describe('users', function () {
         expect($response->getContent())->not->toContain('sk-or-user-secret');
     });
 
-    it('sets a personal daily quota, or clears it back to the default', function () {
+    it('sets personal monthly credits, or clears it back to the default', function () {
         $user = User::factory()->create();
         $admin = owner();
 
-        $this->actingAs($admin)->patch("/console/users/{$user->id}/quota", ['daily_quota' => 5])->assertRedirect();
-        expect($user->fresh()->effectiveDailyQuota())->toBe(5);
+        $this->actingAs($admin)->patch("/console/users/{$user->id}/quota", ['monthly_credits' => 1200])->assertRedirect();
+        expect($user->fresh()->effectiveMonthlyCredits())->toBe(1200.0);
 
-        $this->actingAs($admin)->patch("/console/users/{$user->id}/quota", ['daily_quota' => null])->assertRedirect();
-        expect($user->fresh()->daily_quota)->toBeNull();
+        $this->actingAs($admin)->patch("/console/users/{$user->id}/quota", ['monthly_credits' => null])->assertRedirect();
+        expect($user->fresh()->monthly_credits)->toBeNull();
     });
 
     it('blocking signs the user out of every device and tells those devices', function () {
@@ -273,13 +273,13 @@ describe('settings and logs', function () {
         $this->actingAs(owner())->put('/console/settings', [
             'registration_open' => false,
             'require_email_verification' => false,
-            'default_daily_quota' => 50,
+            'default_monthly_credits' => 750,
             'system_prompt' => 'Kamu Lumi.',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $settings = AppSetting::current();
         expect($settings->registration_open)->toBeFalse()
-            ->and($settings->default_daily_quota)->toBe(50)
+            ->and($settings->default_monthly_credits)->toBe(750.0)
             ->and($settings->system_prompt)->toBe('Kamu Lumi.');
     });
 

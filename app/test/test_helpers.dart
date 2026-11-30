@@ -153,9 +153,10 @@ Map<String, dynamic> userJson({
   String locale = 'en',
   bool verified = true,
   String aiKeySource = 'platform',
-  int dailyLimit = 30,
-  int usedToday = 2,
-  int remaining = 28,
+  double monthlyLimit = 500,
+  double usedThisMonth = 12.45,
+  double? remaining,
+  String periodStart = '2026-11-01',
 }) => {
   'id': id,
   'name': name,
@@ -163,10 +164,11 @@ Map<String, dynamic> userJson({
   'locale': locale,
   'email_verified': verified,
   'ai_key_source': aiKeySource,
-  'quota': {
-    'daily_limit': dailyLimit,
-    'used_today': usedToday,
-    'remaining': remaining,
+  'credits': {
+    'monthly_limit': monthlyLimit,
+    'used_this_month': usedThisMonth,
+    'remaining': remaining ?? (monthlyLimit - usedThisMonth),
+    'period_start': periodStart,
   },
 };
 

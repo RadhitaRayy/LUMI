@@ -14,6 +14,7 @@ type Log = {
     key_source: 'platform' | 'user';
     input_tokens: number;
     output_tokens: number;
+    credits_used: number;
     latency_ms: number;
     status: string;
     error_code: string | null;
@@ -156,6 +157,7 @@ export default function Logs({ filters, logs, users, models }: Props) {
                                     <Th className="px-4 text-right">
                                         Token masuk / keluar
                                     </Th>
+                                    <Th className="px-4 text-right">Kredit</Th>
                                     <Th className="px-4 text-right">Latensi</Th>
                                     <Th className="px-4">Status</Th>
                                 </tr>
@@ -192,6 +194,11 @@ export default function Logs({ filters, logs, users, models }: Props) {
                                         <td className="px-4 py-3 text-right font-mono">
                                             {number(l.input_tokens)} /{' '}
                                             {number(l.output_tokens)}
+                                        </td>
+                                        <td className="px-4 py-3 text-right font-mono text-muted-foreground">
+                                            {l.credits_used > 0
+                                                ? `−${l.credits_used.toFixed(2)}`
+                                                : '–'}
                                         </td>
                                         <td className="px-4 py-3 text-right font-mono">
                                             {latency(l.latency_ms)}

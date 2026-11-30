@@ -35,7 +35,7 @@ const REVEAL = {
 const FAQS = [
   {
     q: "Is Lumi free to use?",
-    a: "Yes. Every account starts with a free daily message allowance that refreshes every midnight — no credit card required. If you ever want unlimited daily conversations, you can connect your own AI key right inside Settings.",
+    a: "Yes. Every account starts with 500 free monthly credits that refresh on the 1st of each month — no credit card required. If you ever want unlimited conversations, you can connect your own AI key right inside Settings.",
   },
   {
     q: "What is the difference between Memory and Notes?",
@@ -319,19 +319,24 @@ export function LandingSections() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4">
-                  <div>
-                    <div className="text-xs font-semibold text-foreground">
-                      Free daily messages
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Resets every midnight — or bring your own AI key for no
-                      daily limit.
-                    </p>
+                <div className="space-y-2.5 rounded-2xl border border-border bg-surface p-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">Credits used</span>
+                    <span className="font-semibold text-foreground tabular-nums">
+                      12.45 / 500
+                    </span>
                   </div>
-                  <span className="shrink-0 font-display text-lg font-bold text-primary">
-                    30/day
-                  </span>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+                    <div className="h-full w-[12%] rounded-full bg-primary" />
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-foreground">
+                      487.55 credits left
+                    </span>
+                    <span className="text-muted-foreground">
+                      Resets monthly · BYOK unlimited
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

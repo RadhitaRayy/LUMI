@@ -49,7 +49,7 @@ class DashboardController extends Controller
                 'last_tested_at' => $default->provider->last_tested_at?->toIso8601String(),
                 'last_error' => $default->provider->last_error,
             ] : null,
-            'defaultQuota' => AppSetting::current()->default_daily_quota,
+            'defaultCredits' => AppSetting::current()->default_monthly_credits,
             'recentErrors' => LlmUsage::query()
                 ->with('user:id,name')
                 ->where('status', 'error')

@@ -207,7 +207,7 @@ class _HistoryDrawerState extends ConsumerState<HistoryDrawer> {
                                     style: const TextStyle(fontWeight: FontWeight.w500),
                                   ),
                                   Text(
-                                    user.usesOwnKey ? l.usingOwnKey : l.quotaLeft(user.quota.remaining),
+                                    user.usesOwnKey ? l.usingOwnKey : l.creditsLeft(formatCredits(user.credits.remaining)),
                                     style: const TextStyle(fontSize: 12, color: AppColors.muted),
                                   ),
                                 ],

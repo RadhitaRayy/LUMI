@@ -25,7 +25,7 @@ void main() {
       setPhoneViewport(tester);
       final api = FakeApiClient();
       final storage = MemoryStorage(savedToken: 'tok-1', savedTokenId: 5, savedLocale: 'en');
-      var remaining = 28;
+      var remaining = 487.55;
       api.on('GET', 'me', (_) => {'user': userJson(verified: true, remaining: remaining)});
       api.on('POST', 'conversations', (_) => {'data': conversationJson(id: 'conv-1')});
 
@@ -40,7 +40,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatScreen), findsOneWidget);
-      expect(find.text('28 messages left today'), findsOneWidget);
+      expect(find.text('487.55 credits left'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'Hello Lumi');
       await tester.pump();
@@ -64,14 +64,14 @@ void main() {
       expect(find.textContaining('Halo'), findsOneWidget);
 
       sse.add(sseChunk('delta', {'text': 'dunia!'}));
-      remaining = 27;
-      sse.add(sseChunk('message.end', {'message_id': 'msg-bot-1', 'input_tokens': 10, 'output_tokens': 5}));
+      remaining = 485.14;
+      sse.add(sseChunk('message.end', {'message_id': 'msg-bot-1', 'input_tokens': 1897, 'output_tokens': 511}));
       await sse.close();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.textContaining('Halo dunia!'), findsOneWidget);
-      expect(find.text('27 messages left today'), findsOneWidget);
+      expect(find.text('485.14 credits left'), findsOneWidget);
       expect(containerOf(tester).read(chatProvider).streaming, isFalse);
     });
 
@@ -91,7 +91,7 @@ void main() {
       await tester.tap(find.byTooltip('Send'));
       await tester.pumpAndSettle();
 
-      expect(find.text("Today's quota is used up"), findsOneWidget);
+      expect(find.text('Monthly credits used up'), findsOneWidget);
       expect(find.text('Set up AI key'), findsOneWidget);
       // Composer keeps the unsent text so the user does not lose it.
       final composer = tester.widget<TextField>(find.byType(TextField));

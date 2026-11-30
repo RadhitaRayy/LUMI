@@ -407,7 +407,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get ownKeyNote =>
-      'Key AI kamu sedang dipakai, jadi tidak ada batas harian.';
+      'Key AI kamu sedang dipakai, jadi tidak ada batas kredit bulanan.';
 
   @override
   String get myAiKey => 'Kunci AI saya';
@@ -532,8 +532,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get removeKeyTitle => 'Hapus key ini?';
 
   @override
-  String removeKeyBody(int limit) {
-    return 'Lumi kembali memakai key Lumi dengan kuota $limit pesan per hari.';
+  String removeKeyBody(String limit) {
+    return 'Lumi kembali memakai key Lumi dengan $limit kredit gratis per bulan.';
   }
 
   @override
@@ -628,11 +628,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInAgain => 'Masuk lagi';
 
   @override
-  String get quotaTitle => 'Kuota hari ini habis';
+  String get quotaTitle => 'Kredit bulan ini habis';
 
   @override
   String get quotaBody =>
-      'Lumi istirahat dulu, kuota reset pukul 00.00 WIB. Pakai key AI sendiri supaya bisa lanjut tanpa batas.';
+      'Lumi istirahat dulu, kredit gratis reset tiap tanggal 1 bulan depan. Pakai key AI sendiri supaya bisa lanjut tanpa batas.';
 
   @override
   String get setUpAiKey => 'Atur Kunci AI';
@@ -951,4 +951,38 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get networkInspectorNoBody => 'Body kosong';
+
+  @override
+  String get creditsTitle => 'Kredit';
+
+  @override
+  String get creditsUsedLabel => 'Kredit terpakai';
+
+  @override
+  String creditsLeft(String amount) {
+    return 'Sisa $amount kredit';
+  }
+
+  @override
+  String creditsSince(String date) {
+    return 'Sejak $date';
+  }
+
+  @override
+  String creditsDeducted(String amount) {
+    return '−$amount kredit';
+  }
+
+  @override
+  String get creditsPrevMonth => 'Bulan sebelumnya';
+
+  @override
+  String get creditsNextMonth => 'Bulan berikutnya';
+
+  @override
+  String get creditsEmptyTitle => 'Belum ada pemakaian bulan ini';
+
+  @override
+  String get creditsEmptyBody =>
+      'Jawaban yang memakai key platform akan tercatat di sini beserta potongan kreditnya.';
 }

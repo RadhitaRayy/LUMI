@@ -418,7 +418,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Daily quota on Lumi\'s key. Resets at 00:00 WIB. Use your own key for no limit.';
 
   @override
-  String get ownKeyNote => 'Your own AI key is on, so there is no daily limit.';
+  String get ownKeyNote =>
+      'Your own AI key is on, so there is no monthly credit limit.';
 
   @override
   String get myAiKey => 'My AI key';
@@ -543,8 +544,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeKeyTitle => 'Remove this key?';
 
   @override
-  String removeKeyBody(int limit) {
-    return 'Lumi goes back to Lumi\'s key with a quota of $limit messages a day.';
+  String removeKeyBody(String limit) {
+    return 'Lumi goes back to Lumi\'s key with $limit free credits a month.';
   }
 
   @override
@@ -663,11 +664,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInAgain => 'Sign in again';
 
   @override
-  String get quotaTitle => 'Today\'s quota is used up';
+  String get quotaTitle => 'Monthly credits used up';
 
   @override
   String get quotaBody =>
-      'Lumi is taking a break; the quota resets at 00:00 WIB. Use your own AI key to keep going without limits.';
+      'Lumi is taking a break; free credits reset on the 1st of next month. Use your own AI key to keep going without limits.';
 
   @override
   String get setUpAiKey => 'Set up AI key';
@@ -984,4 +985,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkInspectorNoBody => 'Empty body';
+
+  @override
+  String get creditsTitle => 'Credits';
+
+  @override
+  String get creditsUsedLabel => 'Credits used';
+
+  @override
+  String creditsLeft(String amount) {
+    return '$amount credits left';
+  }
+
+  @override
+  String creditsSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String creditsDeducted(String amount) {
+    return '−$amount credits';
+  }
+
+  @override
+  String get creditsPrevMonth => 'Previous month';
+
+  @override
+  String get creditsNextMonth => 'Next month';
+
+  @override
+  String get creditsEmptyTitle => 'No credit usage this month';
+
+  @override
+  String get creditsEmptyBody =>
+      'Platform-key answers will appear here with exact credit deductions.';
 }

@@ -12,6 +12,11 @@ class UserResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $limit = $this->effectiveMonthlyCredits();
+        $used = $this->platformCreditsUsedInMonth();
+        $remaining = round(max(0.0, $limit - $used), 2);
+        $periodStart = User::creditsPeriodStart()->toDateString();
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -20,11 +25,12 @@ class UserResource extends JsonResource
             'email_verified' => $this->hasVerifiedEmail(),
             'role' => $this->role->value,
             'ai_key_source' => $this->activeAiKey() !== null ? 'user' : 'platform',
-            // Quota only applies to messages sent with the platform key.
-            'quota' => [
-                'daily_limit' => $limit = $this->effectiveDailyQuota(),
-                'used_today' => $used = $this->platformMessagesToday(),
-                'remaining' => max(0, $limit - $used),
+            // Monthly token-backed credits (1 credit = 1,000 tokens); only applies to platform key.
+            'credits' => [
+                'monthly_limit' => $limit,
+                'used_this_month' => $used,
+                'remaining' => $remaining,
+                'period_start' => $periodStart,
             ],
             'created_at' => $this->created_at?->toIso8601String(),
         ];

@@ -41,10 +41,10 @@ class ChatService
         Message::expireStale($user->id);
 
         if (! $model->isUserKey()) {
-            $limit = $user->effectiveDailyQuota();
-            if ($user->platformMessagesToday() >= $limit) {
-                throw new ApiException('quota_exceeded', __('You have used up today\'s quota. Add your own API key in My AI key, or try again tomorrow.'), 429, [
-                    'daily_limit' => $limit,
+            $limit = $user->effectiveMonthlyCredits();
+            if ($limit <= 0 || $user->platformCreditsUsedInMonth() >= $limit) {
+                throw new ApiException('quota_exceeded', __('You have used up this month\'s credits. Add your own API key in My AI key, or wait for next month\'s reset.'), 429, [
+                    'monthly_limit' => $limit,
                 ]);
             }
         }
@@ -118,6 +118,7 @@ class ChatService
             modelKeySource: $turn->model->keySource,
             providerName: $turn->model->providerName,
             modelId: $turn->model->modelId,
+            creditMultiplier: $turn->model->creditMultiplier,
             result: $result,
             startedAt: $startedAt,
             emit: $emit,
@@ -182,6 +183,7 @@ class ChatService
             modelKeySource: $model->keySource,
             providerName: $model->providerName,
             modelId: $model->modelId,
+            creditMultiplier: $model->creditMultiplier,
             result: $result,
             startedAt: $startedAt,
             emit: $emit,
@@ -198,6 +200,7 @@ class ChatService
         string $modelKeySource,
         string $providerName,
         string $modelId,
+        float $creditMultiplier,
         OrchestratorResult $result,
         int $startedAt,
         Closure $emit,
@@ -218,6 +221,10 @@ class ChatService
         broadcast(ConversationUpdated::for($conversation))->toOthers();
 
         if ($result->status !== 'awaiting_approval') {
+            $creditsUsed = ($modelKeySource === 'platform' && $result->status !== 'error')
+                ? LlmUsage::calculateCredits($result->inputTokens, $result->outputTokens, $creditMultiplier)
+                : 0.0;
+
             LlmUsage::create([
                 'user_id' => $user->id,
                 'conversation_id' => $conversation->id,
@@ -227,6 +234,7 @@ class ChatService
                 'model' => $modelId,
                 'input_tokens' => $result->inputTokens,
                 'output_tokens' => $result->outputTokens,
+                'credits_used' => $creditsUsed,
                 'latency_ms' => (int) ((hrtime(true) - $startedAt) / 1_000_000),
                 'status' => $result->status,
                 'error_code' => $result->errorCode,

@@ -44,6 +44,7 @@ class LogController extends Controller
                 'key_source' => $u->key_source,
                 'input_tokens' => $u->input_tokens,
                 'output_tokens' => $u->output_tokens,
+                'credits_used' => round((float) $u->credits_used, 2),
                 'latency_ms' => $u->latency_ms,
                 'status' => $u->status,
                 'error_code' => $u->error_code,

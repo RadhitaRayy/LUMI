@@ -48,11 +48,11 @@ class UserController extends Controller
     public function updateQuota(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
-            'daily_quota' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'monthly_credits' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
         ]);
 
-        $user->forceFill(['daily_quota' => $data['daily_quota']])->save();
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Kuota {$user->name} disimpan."]);
+        $user->forceFill(['monthly_credits' => $data['monthly_credits']])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Kredit bulanan {$user->name} disimpan."]);
 
         return back();
     }
@@ -122,8 +122,8 @@ class UserController extends Controller
             'is_blocked' => $user->is_blocked,
             'email_verified' => $user->email_verified_at !== null,
             'own_key' => $ownKey,
-            'quota_used' => $ownKey ? null : $user->platformMessagesToday(),
-            'quota_limit' => $user->effectiveDailyQuota(),
+            'credits_used' => $ownKey ? null : $user->platformCreditsUsedInMonth(),
+            'credits_limit' => $user->effectiveMonthlyCredits(),
             'devices' => (int) $user->getAttribute('tokens_count'),
         ];
     }
@@ -136,7 +136,7 @@ class UserController extends Controller
         return [
             ...$this->row($user->loadCount('tokens')),
             'joined' => $user->created_at?->toIso8601String(),
-            'daily_quota' => $user->daily_quota,
+            'monthly_credits' => $user->monthly_credits,
             'can_block' => ! $user->isSuperadmin() && $user->id !== $viewer->id,
             'ai_key' => $key ? [
                 'driver' => $key->driver,

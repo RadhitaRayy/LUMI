@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/motion.dart';
 import '../../widgets/ui.dart';
 import 'ai_key_screen.dart';
+import 'credits_screen.dart';
 import 'devices_screen.dart';
 import 'network_log_screen.dart';
 
@@ -93,7 +94,17 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          FadeSlideIn.step(1, child: _QuotaCard(usesOwnKey: user.usesOwnKey, used: user.quota.usedToday, limit: user.quota.dailyLimit)),
+          FadeSlideIn.step(
+            1,
+            child: CreditsProgressCard(
+              usesOwnKey: user.usesOwnKey,
+              used: user.credits.usedThisMonth,
+              limit: user.credits.monthlyLimit,
+              remaining: user.credits.remaining,
+              periodStart: user.credits.periodStart,
+              onTap: () => Navigator.of(context).push(lumiRoute<void>(const CreditsScreen())),
+            ),
+          ),
           const SizedBox(height: 16),
           FadeSlideIn.step(
             2,
@@ -339,88 +350,6 @@ class _LanguageOption extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The daily quota as a ring that fills up when the screen opens.
-class _QuotaCard extends StatelessWidget {
-  const _QuotaCard({required this.usesOwnKey, required this.used, required this.limit});
-
-  final bool usesOwnKey;
-  final int used;
-  final int limit;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final fraction = limit <= 0 ? 0.0 : (used / limit).clamp(0.0, 1.0);
-    return Panel(
-      padding: const EdgeInsets.all(18),
-      child: Row(
-        children: [
-          if (usesOwnKey)
-            const TintIcon(icon: Icons.all_inclusive_rounded, color: AppColors.accent, size: 56)
-          else
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: fraction),
-              duration: Motion.of(context, const Duration(milliseconds: 1000)),
-              curve: Motion.ease,
-              builder: (context, value, _) => SizedBox.square(
-                dimension: 68,
-                child: CustomPaint(
-                  painter: _RingPainter(value),
-                  child: Center(child: Text('$used', style: AppText.mono(17, weight: FontWeight.w600))),
-                ),
-              ),
-            ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!usesOwnKey)
-                  Text(l.quotaUsed(used, limit), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                if (!usesOwnKey) const SizedBox(height: 4),
-                Text(
-                  usesOwnKey ? l.ownKeyNote : l.quotaNote,
-                  style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.45),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.value);
-
-  final double value;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(4);
-    final track = Paint()
-      ..color = AppColors.line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7;
-    canvas.drawArc(rect, 0, math.pi * 2, false, track);
-    if (value > 0) {
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        math.pi * 2 * value,
-        false,
-        track
-          ..color = value >= 1 ? AppColors.danger : AppColors.accent
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.value != value;
 }
 
 class _WavingHand extends StatefulWidget {

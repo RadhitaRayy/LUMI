@@ -70,6 +70,7 @@
     "Wrong email or password.": "Email atau password salah.",
     "You are signed out of this device.": "Kamu sudah keluar dari perangkat ini.",
     "You have not added an AI key yet.": "Kamu belum memasang kunci AI.",
+    "You have used up this month's credits. Add your own API key in My AI key, or wait for next month's reset.": "Kredit bulan ini sudah habis. Pasang API key sendiri di Kunci AI saya, atau tunggu reset awal bulan depan.",
     "You have used up today's quota. Add your own API key in My AI key, or try again tomorrow.": "Kuota harian kamu sudah habis. Pasang API key sendiri di Kunci AI saya, atau coba lagi besok.",
     "Your account is blocked. Contact the Lumi admin.": "Akun kamu diblokir. Hubungi admin Lumi.",
     "Your Lumi email verification code": "Kode verifikasi email Lumi",

@@ -8,22 +8,24 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 describe('me', function () {
-    it('returns the signed-in user with the effective quota', function () {
-        AppSetting::current()->update(['default_daily_quota' => 25]);
+    it('returns the signed-in user with the effective monthly credits', function () {
+        AppSetting::current()->update(['default_monthly_credits' => 500]);
         [$user, $token] = userWithToken(['name' => 'Rayy']);
 
         $this->withToken($token)->getJson('/api/v1/me')
             ->assertOk()
             ->assertJsonPath('user.name', 'Rayy')
             ->assertJsonPath('user.ai_key_source', 'platform')
-            ->assertJsonPath('user.quota.daily_limit', 25)
+            ->assertJsonPath('user.credits.monthly_limit', 500)
+            ->assertJsonPath('user.credits.used_this_month', 0)
+            ->assertJsonPath('user.credits.remaining', 500)
             ->assertJsonMissingPath('user.password');
     });
 
-    it('uses a per-user quota override when set', function () {
-        [, $token] = userWithToken(['daily_quota' => 100]);
+    it('uses a per-user monthly credits override when set', function () {
+        [, $token] = userWithToken(['monthly_credits' => 1250]);
 
-        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.quota.daily_limit', 100);
+        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.credits.monthly_limit', 1250);
     });
 
     it('updates the display name', function () {

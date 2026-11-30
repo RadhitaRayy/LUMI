@@ -809,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownKeyNote.
   ///
   /// In en, this message translates to:
-  /// **'Your own AI key is on, so there is no daily limit.'**
+  /// **'Your own AI key is on, so there is no monthly credit limit.'**
   String get ownKeyNote;
 
   /// No description provided for @myAiKey.
@@ -1043,8 +1043,8 @@ abstract class AppLocalizations {
   /// No description provided for @removeKeyBody.
   ///
   /// In en, this message translates to:
-  /// **'Lumi goes back to Lumi\'s key with a quota of {limit} messages a day.'**
-  String removeKeyBody(int limit);
+  /// **'Lumi goes back to Lumi\'s key with {limit} free credits a month.'**
+  String removeKeyBody(String limit);
 
   /// No description provided for @keyRemoved.
   ///
@@ -1181,13 +1181,13 @@ abstract class AppLocalizations {
   /// No description provided for @quotaTitle.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s quota is used up'**
+  /// **'Monthly credits used up'**
   String get quotaTitle;
 
   /// No description provided for @quotaBody.
   ///
   /// In en, this message translates to:
-  /// **'Lumi is taking a break; the quota resets at 00:00 WIB. Use your own AI key to keep going without limits.'**
+  /// **'Lumi is taking a break; free credits reset on the 1st of next month. Use your own AI key to keep going without limits.'**
   String get quotaBody;
 
   /// No description provided for @setUpAiKey.
@@ -1777,6 +1777,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Empty body'**
   String get networkInspectorNoBody;
+
+  /// No description provided for @creditsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get creditsTitle;
+
+  /// No description provided for @creditsUsedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits used'**
+  String get creditsUsedLabel;
+
+  /// No description provided for @creditsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} credits left'**
+  String creditsLeft(String amount);
+
+  /// No description provided for @creditsSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String creditsSince(String date);
+
+  /// No description provided for @creditsDeducted.
+  ///
+  /// In en, this message translates to:
+  /// **'−{amount} credits'**
+  String creditsDeducted(String amount);
+
+  /// No description provided for @creditsPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get creditsPrevMonth;
+
+  /// No description provided for @creditsNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get creditsNextMonth;
+
+  /// No description provided for @creditsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No credit usage this month'**
+  String get creditsEmptyTitle;
+
+  /// No description provided for @creditsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform-key answers will appear here with exact credit deductions.'**
+  String get creditsEmptyBody;
 }
 
 class _AppLocalizationsDelegate

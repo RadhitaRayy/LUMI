@@ -1,18 +1,103 @@
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toLocal() : null;
 
-class Quota {
-  const Quota({required this.dailyLimit, required this.usedToday, required this.remaining});
+double _num(Object? value) => value is num ? value.toDouble() : double.tryParse('$value') ?? 0.0;
 
-  factory Quota.fromJson(Map<String, dynamic> json) => Quota(
-    dailyLimit: json['daily_limit'] as int? ?? 0,
-    usedToday: json['used_today'] as int? ?? 0,
-    remaining: json['remaining'] as int? ?? 0,
+/// Formats credit numbers cleanly with thousands commas and up to 2 decimals (e.g. `500`, `487.55`, `1,250.40`).
+String formatCredits(double value) {
+  final clamped = value < 0 ? 0.0 : value;
+  final rounded = (clamped * 100).round() / 100;
+  final isWhole = (rounded - rounded.truncateToDouble()).abs() < 0.001;
+  final raw = isWhole ? rounded.toInt().toString() : rounded.toStringAsFixed(2);
+  final parts = raw.split('.');
+  final intPart = parts[0].replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+  return parts.length > 1 ? '$intPart.${parts[1]}' : intPart;
+}
+
+class Credits {
+  const Credits({
+    required this.monthlyLimit,
+    required this.usedThisMonth,
+    required this.remaining,
+    this.periodStart,
+  });
+
+  factory Credits.fromJson(Map<String, dynamic> json) => Credits(
+    monthlyLimit: _num(json['monthly_limit']),
+    usedThisMonth: _num(json['used_this_month']),
+    remaining: _num(json['remaining']),
+    periodStart: _date(json['period_start']),
   );
 
-  final int dailyLimit;
-  final int usedToday;
-  final int remaining;
+  final double monthlyLimit;
+  final double usedThisMonth;
+  final double remaining;
+  final DateTime? periodStart;
+}
+
+class CreditEntry {
+  const CreditEntry({
+    required this.id,
+    required this.model,
+    required this.inputTokens,
+    required this.outputTokens,
+    required this.creditsUsed,
+    this.conversationTitle,
+    this.at,
+  });
+
+  factory CreditEntry.fromJson(Map<String, dynamic> json) => CreditEntry(
+    id: json['id'] as int? ?? 0,
+    at: _date(json['at']),
+    conversationTitle: json['conversation_title'] as String?,
+    model: json['model'] as String? ?? '',
+    inputTokens: json['input_tokens'] as int? ?? 0,
+    outputTokens: json['output_tokens'] as int? ?? 0,
+    creditsUsed: _num(json['credits_used']),
+  );
+
+  final int id;
+  final DateTime? at;
+  final String? conversationTitle;
+  final String model;
+  final int inputTokens;
+  final int outputTokens;
+  final double creditsUsed;
+
+  int get totalTokens => inputTokens + outputTokens;
+}
+
+class MonthlyCreditsReport {
+  const MonthlyCreditsReport({
+    required this.month,
+    required this.monthlyLimit,
+    required this.usedInMonth,
+    required this.remaining,
+    required this.usesOwnKey,
+    required this.entries,
+    this.periodStart,
+  });
+
+  factory MonthlyCreditsReport.fromJson(Map<String, dynamic> json) => MonthlyCreditsReport(
+    month: json['month'] as String? ?? '',
+    periodStart: _date(json['period_start']),
+    monthlyLimit: _num(json['monthly_limit']),
+    usedInMonth: _num(json['used_in_month']),
+    remaining: _num(json['remaining']),
+    usesOwnKey: json['uses_own_key'] as bool? ?? false,
+    entries: [
+      for (final e in (json['entries'] as List? ?? const []))
+        CreditEntry.fromJson(e as Map<String, dynamic>),
+    ],
+  );
+
+  final String month;
+  final DateTime? periodStart;
+  final double monthlyLimit;
+  final double usedInMonth;
+  final double remaining;
+  final bool usesOwnKey;
+  final List<CreditEntry> entries;
 }
 
 class User {
@@ -23,7 +108,7 @@ class User {
     required this.locale,
     required this.emailVerified,
     required this.usesOwnKey,
-    required this.quota,
+    required this.credits,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -33,7 +118,7 @@ class User {
     locale: json['locale'] as String? ?? 'id',
     emailVerified: json['email_verified'] as bool? ?? false,
     usesOwnKey: json['ai_key_source'] == 'user',
-    quota: Quota.fromJson(json['quota'] as Map<String, dynamic>? ?? const {}),
+    credits: Credits.fromJson(json['credits'] as Map<String, dynamic>? ?? const {}),
   );
 
   final int id;
@@ -42,7 +127,7 @@ class User {
   final String locale;
   final bool emailVerified;
   final bool usesOwnKey;
-  final Quota quota;
+  final Credits credits;
 
   String get initial => name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 }

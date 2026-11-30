@@ -40,6 +40,7 @@ class ProviderController extends Controller
                         'label' => $m->label,
                         'is_enabled' => $m->is_enabled,
                         'supports_tools' => $m->supports_tools,
+                        'credit_multiplier' => $m->credit_multiplier,
                         'is_default' => $default?->id === $m->id,
                     ]),
                 ]),
