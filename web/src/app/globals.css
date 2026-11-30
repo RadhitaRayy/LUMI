@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-logo: var(--font-bricolage), var(--font-space-grotesk), ui-sans-serif, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-card-elevated: var(--card-elevated);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-coral: var(--coral);
+}
+
+/* Warm paper light theme (brand/README.md: light lime #6C9A12) */
+:root {
+  --background: #f7f5ef;
+  --foreground: #14161a;
+  --surface: #eeebe2;
+  --card: #ffffff;
+  --card-elevated: #f5f3ec;
+  --border: #e2dfd5;
+  --border-strong: #ccc8bc;
+  --muted: #eeebe2;
+  --muted-foreground: #555c68;
+  --faint: #7b8290;
+
+  --primary: #6c9a12;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eaf3d4;
+
+  --amber: #b86b0d;
+  --amber-soft: #fdf0d8;
+  --blue: #2959ba;
+  --blue-soft: #e6eefc;
+  --coral: #c44536;
+  color-scheme: light;
+}
+
+/* Signature Lumi dark theme (brand/README.md: #0E1014 + #B5F23D lime + #F5B544 amber) */
+.dark {
+  --background: #0e1014;
+  --foreground: #f1f3f5;
+  --surface: #13161b;
+  --card: #171a20;
+  --card-elevated: #1e222b;
+  --border: #23272f;
+  --border-strong: #303642;
+  --muted: #1b1f27;
+  --muted-foreground: #9ba3af;
+  --faint: #6c7482;
+
+  --primary: #b5f23d;
+  --primary-foreground: #0e1014;
+  --primary-soft: #1d2912;
+
+  --amber: #f5b544;
+  --amber-soft: #2e2310;
+  --blue: #8fb4ff;
+  --blue-soft: #172338;
+  --coral: #ffa899;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@keyframes lumi-cat-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-14deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes lumi-cat-lantern {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+.lumi-cat-wave {
+  transform-origin: 162px 156px;
+  animation: lumi-cat-wave 2.1s ease-in-out infinite;
+}
+
+.lumi-cat-lantern {
+  transform-origin: 42px 140px;
+  animation: lumi-cat-lantern 3s ease-in-out infinite;
+}
+
+.animate-accordion-down {
+  animation: accordion-down 200ms ease-out;
+}
+
+.animate-accordion-up {
+  animation: accordion-up 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .lumi-cat-wave,
+  .lumi-cat-lantern {
+    animation: none;
+  }
+}
