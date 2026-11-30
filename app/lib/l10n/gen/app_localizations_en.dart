@@ -1019,4 +1019,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creditsEmptyBody =>
       'Platform-key answers will appear here with exact credit deductions.';
+
+  @override
+  String get attachFile => 'Attach photo or document';
+
+  @override
+  String get attachSheetTitle => 'Add to message';
+
+  @override
+  String get attachGallery => 'Photo library';
+
+  @override
+  String get attachGalleryHint => 'JPG, PNG, or WebP';
+
+  @override
+  String get attachCamera => 'Take a photo';
+
+  @override
+  String get attachCameraHint => 'Use your camera';
+
+  @override
+  String get attachDocument => 'Document';
+
+  @override
+  String get attachDocumentHint => 'PDF, TXT, MD, CSV, or JSON';
+
+  @override
+  String get attachUploading => 'Uploading…';
+
+  @override
+  String get attachLimitReached => 'You can attach up to 5 files per message.';
+
+  @override
+  String get attachRemove => 'Remove attachment';
+
+  @override
+  String get imagePreviewTitle => 'Image';
+
+  @override
+  String get imageLoadFailed => 'Could not load image';
 }

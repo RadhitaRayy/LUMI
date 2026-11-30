@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Services\Chat\ChatService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MessageController extends Controller
@@ -20,11 +21,26 @@ class MessageController extends Controller
         abort_unless($conversation->user_id === $request->user()->id, 404);
 
         $data = $request->validate([
-            'content' => ['required', 'string', 'max:8000'],
+            'content' => ['nullable', 'string', 'max:8000', 'required_without:attachment_ids'],
+            'attachment_ids' => ['nullable', 'array', 'max:5'],
+            'attachment_ids.*' => ['string', 'max:32'],
         ]);
 
+        $content = trim((string) ($data['content'] ?? ''));
+        /** @var list<string> $attachmentIds */
+        $attachmentIds = array_values(array_filter(
+            is_array($data['attachment_ids'] ?? null) ? $data['attachment_ids'] : [],
+            fn ($id): bool => is_string($id) && trim($id) !== '',
+        ));
+
+        if ($content === '' && $attachmentIds === []) {
+            throw ValidationException::withMessages([
+                'content' => [__('Please type a message or attach a file.')],
+            ]);
+        }
+
         // Quota, model and message rows are settled before streaming, so failures are plain JSON.
-        $turn = $chat->prepare($request->user(), $conversation, trim($data['content']));
+        $turn = $chat->prepare($request->user(), $conversation, $content, $attachmentIds);
 
         return response()->stream(function () use ($chat, $turn) {
             ignore_user_abort(true); // always finish saving the answer

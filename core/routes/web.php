@@ -38,6 +38,8 @@ Route::middleware(['auth', 'superadmin'])->prefix('console')->name('console.')->
     Route::get('tools', [ToolController::class, 'index'])->name('tools.index');
     Route::put('tools/web-search', [ToolController::class, 'updateWebSearch'])->name('tools.web-search.update');
     Route::post('tools/web-search/test', [ToolController::class, 'testWebSearch'])->name('tools.web-search.test');
+    Route::put('tools/image-gen', [ToolController::class, 'updateImageGen'])->name('tools.image-gen.update');
+    Route::post('tools/image-gen/test', [ToolController::class, 'testImageGen'])->name('tools.image-gen.test');
     Route::put('tools/{tool}', [ToolController::class, 'updatePolicy'])->name('tools.update');
 
     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Attachment;
 use App\Models\Message;
 use App\Models\PendingAction;
 use App\Models\ToolCallRecord;
@@ -29,6 +30,9 @@ class MessageResource extends JsonResource
             'error_code' => $this->error_code,
             'tool_calls' => $this->relationLoaded('toolCalls')
                 ? $this->toolCalls->map(fn (ToolCallRecord $t) => $t->toApiArray())->values()->all()
+                : [],
+            'attachments' => $this->relationLoaded('attachments')
+                ? $this->attachments->map(fn (Attachment $a) => $a->toApiArray())->values()->all()
                 : [],
             'pending_action' => $pending?->toApiArray(),
             'created_at' => $this->created_at?->toIso8601String(),

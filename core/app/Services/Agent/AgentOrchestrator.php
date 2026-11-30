@@ -53,6 +53,7 @@ class AgentOrchestrator
             initialText: '',
             initialInputTokens: 0,
             initialOutputTokens: 0,
+            initialExtraCredits: 0.0,
             emit: $emit,
             aborted: $aborted,
         );
@@ -83,6 +84,7 @@ class AgentOrchestrator
         $stepIndex = (int) ($cont['step'] ?? 0);
         $inputTokens = (int) ($cont['input_tokens'] ?? 0);
         $outputTokens = (int) ($cont['output_tokens'] ?? 0);
+        $extraCredits = (float) ($cont['extra_credits'] ?? 0.0);
 
         /** @var list<array{tool_call_id: string, tool_name: string, args: array<string, mixed>, result: string}> $toolResults */
         $toolResults = is_array($cont['completed_results'] ?? null) ? array_values($cont['completed_results']) : [];
@@ -104,6 +106,7 @@ class AgentOrchestrator
                 call: new LlmToolCall($action->tool_call_id, $action->tool_name, $action->arguments),
                 mode: ToolPolicy::MODE_ASK,
                 auditOkStatus: AuditLog::STATUS_APPROVED,
+                extraCredits: $extraCredits,
                 emit: $emit,
             );
         } else {
@@ -149,6 +152,7 @@ class AgentOrchestrator
                 stepIndex: $stepIndex,
                 inputTokens: $inputTokens,
                 outputTokens: $outputTokens,
+                extraCredits: $extraCredits,
                 emit: $emit,
             );
 
@@ -159,6 +163,7 @@ class AgentOrchestrator
                     outputTokens: $outputTokens,
                     status: 'awaiting_approval',
                     pendingAction: $outcome,
+                    extraCredits: $extraCredits,
                 );
             }
 
@@ -185,6 +190,7 @@ class AgentOrchestrator
             initialText: $assistantText,
             initialInputTokens: $inputTokens,
             initialOutputTokens: $outputTokens,
+            initialExtraCredits: $extraCredits,
             emit: $emit,
             aborted: $aborted,
         );
@@ -205,6 +211,7 @@ class AgentOrchestrator
         string $initialText,
         int $initialInputTokens,
         int $initialOutputTokens,
+        float $initialExtraCredits,
         Closure $emit,
         Closure $aborted,
     ): OrchestratorResult {
@@ -214,6 +221,7 @@ class AgentOrchestrator
         $finalText = $initialText;
         $totalInputTokens = $initialInputTokens;
         $totalOutputTokens = $initialOutputTokens;
+        $extraCredits = $initialExtraCredits;
         $status = 'complete';
         $errorCode = null;
         $retriedWithoutTools = false;
@@ -299,6 +307,7 @@ class AgentOrchestrator
                         stepIndex: $step,
                         inputTokens: $totalInputTokens,
                         outputTokens: $totalOutputTokens,
+                        extraCredits: $extraCredits,
                         emit: $emit,
                     );
 
@@ -309,6 +318,7 @@ class AgentOrchestrator
                             outputTokens: $totalOutputTokens,
                             status: 'awaiting_approval',
                             pendingAction: $outcome,
+                            extraCredits: $extraCredits,
                         );
                     }
 
@@ -345,6 +355,7 @@ class AgentOrchestrator
             outputTokens: $totalOutputTokens,
             status: $status,
             errorCode: $errorCode,
+            extraCredits: $extraCredits,
         );
     }
 
@@ -370,6 +381,7 @@ class AgentOrchestrator
         int $stepIndex,
         int $inputTokens,
         int $outputTokens,
+        float &$extraCredits,
         Closure $emit,
     ): PendingAction|array {
         $tool = $this->tools->find($call->name);
@@ -417,6 +429,7 @@ class AgentOrchestrator
                     'step' => $stepIndex,
                     'input_tokens' => $inputTokens,
                     'output_tokens' => $outputTokens,
+                    'extra_credits' => $extraCredits,
                 ],
                 'status' => PendingAction::STATUS_PENDING,
                 'expires_at' => now()->addMinutes(PendingAction::TTL_MINUTES),
@@ -436,6 +449,7 @@ class AgentOrchestrator
             call: $call,
             mode: ToolPolicy::MODE_AUTO,
             auditOkStatus: AuditLog::STATUS_EXECUTED,
+            extraCredits: $extraCredits,
             emit: $emit,
         );
     }
@@ -452,6 +466,7 @@ class AgentOrchestrator
         LlmToolCall $call,
         string $mode,
         string $auditOkStatus,
+        float &$extraCredits,
         Closure $emit,
     ): array {
         /** @var ToolCallRecord $record */
@@ -506,6 +521,19 @@ class AgentOrchestrator
             'status' => $record->status,
             'summary' => $exec->summary,
         ]);
+
+        if ($exec->ok && $exec->attachment !== null) {
+            $exec->attachment->forceFill([
+                'conversation_id' => $conversation->id,
+                'message_id' => $assistant->id,
+            ])->save();
+
+            $emit('attachment.added', $exec->attachment->toApiArray());
+        }
+
+        if ($exec->ok && $exec->extraCredits > 0) {
+            $extraCredits = round($extraCredits + $exec->extraCredits, 2);
+        }
 
         return [
             'tool_call_id' => $call->id,

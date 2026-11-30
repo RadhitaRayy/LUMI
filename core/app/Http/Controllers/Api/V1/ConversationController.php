@@ -55,7 +55,7 @@ class ConversationController extends Controller
         Message::expireStale($request->user()->id);
         PendingAction::expireOverdue($request->user()->id);
 
-        return new ConversationResource($conversation->load(['messages.toolCalls', 'messages.pendingActions']));
+        return new ConversationResource($conversation->load(['messages.toolCalls', 'messages.pendingActions', 'messages.attachments']));
     }
 
     public function update(Request $request, Conversation $conversation): ConversationResource

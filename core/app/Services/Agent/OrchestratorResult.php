@@ -13,5 +13,6 @@ final readonly class OrchestratorResult
         public string $status,
         public ?string $errorCode = null,
         public ?PendingAction $pendingAction = null,
+        public float $extraCredits = 0.0,
     ) {}
 }

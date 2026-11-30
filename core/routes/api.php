@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\ActionController;
 use App\Http\Controllers\Api\V1\AiKeyController;
+use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\CreditController;
@@ -58,6 +59,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('devices', [DeviceController::class, 'index']);
         Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->whereNumber('device');
+        Route::get('attachments/{attachment}', [AttachmentController::class, 'show']);
 
         // Kunci AI saya (hybrid BYOK)
         Route::get('me/ai-key', [AiKeyController::class, 'show']);
@@ -74,6 +76,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('conversations/{conversation}', [ConversationController::class, 'update']);
             Route::delete('conversations/{conversation}', [ConversationController::class, 'destroy']);
             Route::post('conversations/{conversation}/messages', [MessageController::class, 'store'])
+                ->middleware('throttle:api-chat');
+            Route::post('attachments', [AttachmentController::class, 'store'])
                 ->middleware('throttle:api-chat');
 
             // Agent memory & personal notes

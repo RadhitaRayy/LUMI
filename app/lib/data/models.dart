@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toLocal() : null;
 
@@ -253,6 +255,48 @@ class ToolCallItem {
   );
 }
 
+class AttachmentItem {
+  const AttachmentItem({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.mimeType,
+    required this.sizeBytes,
+    required this.url,
+    this.prompt,
+    this.localBytes,
+  });
+
+  factory AttachmentItem.fromJson(Map<String, dynamic> json, {Uint8List? localBytes}) => AttachmentItem(
+    id: '${json['id']}',
+    kind: json['kind'] as String? ?? 'document',
+    name: json['name'] as String? ?? 'file',
+    mimeType: json['mime_type'] as String? ?? 'application/octet-stream',
+    sizeBytes: json['size_bytes'] as int? ?? 0,
+    url: json['url'] as String? ?? '',
+    prompt: json['prompt'] as String?,
+    localBytes: localBytes,
+  );
+
+  final String id;
+  final String kind; // image | document | generated_image
+  final String name;
+  final String mimeType;
+  final int sizeBytes;
+  final String url;
+  final String? prompt;
+  final Uint8List? localBytes;
+
+  bool get isImage => kind == 'image' || kind == 'generated_image';
+  bool get isGenerated => kind == 'generated_image';
+
+  String get sizeLabel {
+    if (sizeBytes < 1024) return '$sizeBytes B';
+    if (sizeBytes < 1024 * 1024) return '${(sizeBytes / 1024).toStringAsFixed(0)} KB';
+    return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -262,6 +306,7 @@ class ChatMessage {
     this.errorText,
     this.toolCalls = const [],
     this.pendingAction,
+    this.attachments = const [],
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -282,6 +327,10 @@ class ChatMessage {
           ToolCallItem.fromJson(t as Map<String, dynamic>),
       ],
       pendingAction: rawPending is Map<String, dynamic> ? PendingActionItem.fromJson(rawPending) : null,
+      attachments: [
+        for (final a in (json['attachments'] as List? ?? const []))
+          AttachmentItem.fromJson(a as Map<String, dynamic>),
+      ],
     );
   }
 
@@ -299,6 +348,9 @@ class ChatMessage {
   /// An `ask`-mode tool action paused waiting for user approval.
   final PendingActionItem? pendingAction;
 
+  /// Private images, documents, or Lumi-generated images attached to this message.
+  final List<AttachmentItem> attachments;
+
   bool get isUser => role == Role.user;
 
   ChatMessage copyWith({
@@ -309,6 +361,7 @@ class ChatMessage {
     List<ToolCallItem>? toolCalls,
     PendingActionItem? pendingAction,
     bool clearPendingAction = false,
+    List<AttachmentItem>? attachments,
   }) => ChatMessage(
     id: id ?? this.id,
     role: role,
@@ -317,6 +370,7 @@ class ChatMessage {
     errorText: errorText ?? this.errorText,
     toolCalls: toolCalls ?? this.toolCalls,
     pendingAction: clearPendingAction ? null : (pendingAction ?? this.pendingAction),
+    attachments: attachments ?? this.attachments,
   );
 }
 

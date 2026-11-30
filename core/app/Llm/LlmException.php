@@ -22,6 +22,8 @@ class LlmException extends RuntimeException
 
     public const TOOLS_UNSUPPORTED = 'tools_unsupported';
 
+    public const VISION_UNSUPPORTED = 'vision_unsupported';
+
     public const ERROR = 'provider_error';
 
     public function __construct(
@@ -53,6 +55,7 @@ class LlmException extends RuntimeException
                 : __('The AI model set by the admin is not available.'),
             self::RATE_LIMITED => __('The AI provider is limiting requests. Try again in a moment.'),
             self::UNAVAILABLE, self::UNREACHABLE => __('The AI provider cannot be reached right now. Try again later.'),
+            self::VISION_UNSUPPORTED => __('The current AI model does not support images. Switch to a vision-capable model to send photos.'),
             default => __('Something went wrong at the AI provider. Try again.'),
         };
     }

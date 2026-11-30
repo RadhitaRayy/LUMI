@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Agent\Tools\AgentTool;
 use App\Services\Agent\Tools\DeleteNoteTool;
 use App\Services\Agent\Tools\ForgetMemoryTool;
+use App\Services\Agent\Tools\GenerateImageTool;
 use App\Services\Agent\Tools\GetTimeTool;
 use App\Services\Agent\Tools\RememberMemoryTool;
 use App\Services\Agent\Tools\SaveNoteTool;
@@ -33,6 +34,7 @@ class ToolRegistry
             new RememberMemoryTool,
             new ForgetMemoryTool,
             new WebSearchTool,
+            new GenerateImageTool,
         ];
 
         foreach ($builtIn as $tool) {

@@ -121,6 +121,14 @@ class FakeApiClient extends ApiClient {
       _dispatch('POST', path, body: body);
 
   @override
+  Future<Map<String, dynamic>> uploadMultipart(
+    String path, {
+    required String filename,
+    required List<int> bytes,
+    String field = 'file',
+  }) => _dispatch('UPLOAD', path, body: {'filename': filename, 'size': bytes.length, 'field': field});
+
+  @override
   Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) =>
       _dispatch('PUT', path, body: body);
 

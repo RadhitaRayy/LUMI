@@ -12,6 +12,10 @@ import {
     update as updatePolicy,
 } from '@/routes/console/tools';
 import {
+    test as testImageGen,
+    update as updateImageGen,
+} from '@/routes/console/tools/image-gen';
+import {
     test as testWebSearch,
     update as updateWebSearch,
 } from '@/routes/console/tools/web-search';
@@ -36,22 +40,52 @@ type WebSearchConfig = {
     key_last4: string | null;
 };
 
+type ImageGenDriver = 'openrouter' | 'cloudflare';
+
+type ImageGenConfig = {
+    enabled: boolean;
+    driver: ImageGenDriver;
+    model: string;
+    account_id: string;
+    credits: number;
+    has_key: boolean;
+    key_last4: string | null;
+    has_openrouter_provider: boolean;
+};
+
 type Props = {
     tools: ToolRow[];
     webSearch: WebSearchConfig;
+    imageGen: ImageGenConfig;
 };
 
 const selectClass =
     'h-[38px] rounded-[10px] border border-input bg-background px-3 text-sm';
 
-export default function ToolsPage({ tools, webSearch }: Props) {
+const defaultImageModel = (driver: ImageGenDriver) =>
+    driver === 'cloudflare'
+        ? '@cf/black-forest-labs/flux-1-schnell'
+        : 'google/gemini-2.5-flash-image-preview';
+
+export default function ToolsPage({ tools, webSearch, imageGen }: Props) {
     const [savingTool, setSavingTool] = useState<string | null>(null);
     const [testingSearch, setTestingSearch] = useState(false);
+    const [testingImageGen, setTestingImageGen] = useState(false);
 
     const searchForm = useForm({
         enabled: webSearch.enabled,
         driver: webSearch.driver,
         api_key: '',
+        clear_key: false,
+    });
+
+    const imageForm = useForm({
+        enabled: imageGen.enabled,
+        driver: imageGen.driver,
+        model: imageGen.model,
+        account_id: imageGen.account_id,
+        api_key: '',
+        credits: String(imageGen.credits),
         clear_key: false,
     });
 
@@ -122,6 +156,74 @@ export default function ToolsPage({ tools, webSearch }: Props) {
             },
         );
     };
+
+    const submitImageGen = (e: React.FormEvent) => {
+        e.preventDefault();
+        imageForm.submit(updateImageGen(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                imageForm.setData('api_key', '');
+                imageForm.setData('clear_key', false);
+            },
+        });
+    };
+
+    const handleTestImageGen = () => {
+        setTestingImageGen(true);
+        router.post(
+            testImageGen.url(),
+            {
+                driver: imageForm.data.driver,
+                model: imageForm.data.model,
+                account_id: imageForm.data.account_id || null,
+                api_key: imageForm.data.api_key || null,
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => setTestingImageGen(false),
+            },
+        );
+    };
+
+    const handleClearImageKey = () => {
+        const keepEnabled =
+            imageForm.data.driver === 'openrouter' &&
+            imageGen.has_openrouter_provider &&
+            imageForm.data.enabled;
+
+        router.put(
+            updateImageGen.url(),
+            {
+                enabled: keepEnabled,
+                driver: imageForm.data.driver,
+                model: imageForm.data.model,
+                account_id: imageForm.data.account_id || null,
+                credits: Number(imageForm.data.credits) || 0,
+                clear_key: true,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    imageForm.setData({
+                        ...imageForm.data,
+                        enabled: keepEnabled,
+                        api_key: '',
+                        clear_key: false,
+                    });
+                },
+            },
+        );
+    };
+
+    const canTestImageGen =
+        !testingImageGen &&
+        imageForm.data.model.trim() !== '' &&
+        (imageForm.data.driver === 'openrouter'
+            ? imageGen.has_key ||
+              imageGen.has_openrouter_provider ||
+              imageForm.data.api_key.trim() !== ''
+            : imageForm.data.account_id.trim() !== '' &&
+              (imageGen.has_key || imageForm.data.api_key.trim() !== ''));
 
     return (
         <>
@@ -357,6 +459,193 @@ export default function ToolsPage({ tools, webSearch }: Props) {
                                 variant="ghost"
                                 className="h-10 px-3 text-lumi-coral hover:text-lumi-coral"
                                 onClick={handleClearKey}
+                            >
+                                Hapus key
+                            </Button>
+                        )}
+                    </div>
+                </form>
+
+                <form
+                    onSubmit={submitImageGen}
+                    className="flex max-w-[760px] flex-col gap-4 rounded-2xl border bg-card p-5"
+                >
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex flex-col gap-1">
+                            <h2
+                                id="img-label"
+                                className="font-display text-[17px] font-semibold"
+                            >
+                                Generate Gambar (Opsional)
+                            </h2>
+                            <p className="text-[13px] text-muted-foreground">
+                                Izinkan Lumi membuat gambar langsung dari chat
+                                via OpenRouter atau Cloudflare Workers AI.
+                            </p>
+                        </div>
+                        <SwitchButton
+                            checked={imageForm.data.enabled}
+                            onChange={(v) => imageForm.setData('enabled', v)}
+                            labelledBy="img-label"
+                        />
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="img-driver" className="text-sm">
+                                Provider gambar
+                            </Label>
+                            <select
+                                id="img-driver"
+                                value={imageForm.data.driver}
+                                onChange={(e) => {
+                                    const next = e.target
+                                        .value as ImageGenDriver;
+                                    const cur = imageForm.data.model.trim();
+                                    const isDefault =
+                                        cur === '' ||
+                                        cur ===
+                                            defaultImageModel('openrouter') ||
+                                        cur === defaultImageModel('cloudflare');
+                                    imageForm.setData({
+                                        ...imageForm.data,
+                                        driver: next,
+                                        model: isDefault
+                                            ? defaultImageModel(next)
+                                            : imageForm.data.model,
+                                    });
+                                }}
+                                className="h-11 rounded-[10px] border border-input bg-background px-3 text-sm"
+                            >
+                                <option value="openrouter">OpenRouter</option>
+                                <option value="cloudflare">
+                                    Cloudflare Workers AI
+                                </option>
+                            </select>
+                            <InputError message={imageForm.errors.driver} />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="img-model" className="text-sm">
+                                Model ID
+                            </Label>
+                            <Input
+                                id="img-model"
+                                value={imageForm.data.model}
+                                placeholder={defaultImageModel(
+                                    imageForm.data.driver,
+                                )}
+                                onChange={(e) =>
+                                    imageForm.setData('model', e.target.value)
+                                }
+                                className="h-11 font-mono text-[13px]"
+                            />
+                            <InputError message={imageForm.errors.model} />
+                        </div>
+
+                        {imageForm.data.driver === 'cloudflare' && (
+                            <div className="flex flex-col gap-1.5">
+                                <Label
+                                    htmlFor="img-account"
+                                    className="text-sm"
+                                >
+                                    Cloudflare Account ID
+                                </Label>
+                                <Input
+                                    id="img-account"
+                                    value={imageForm.data.account_id}
+                                    placeholder="32-karakter Account ID"
+                                    onChange={(e) =>
+                                        imageForm.setData(
+                                            'account_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-11 font-mono text-[13px]"
+                                />
+                                <InputError
+                                    message={imageForm.errors.account_id}
+                                />
+                            </div>
+                        )}
+
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="img-key" className="text-sm">
+                                {imageForm.data.driver === 'cloudflare'
+                                    ? 'Cloudflare API Token'
+                                    : 'API key khusus (opsional)'}
+                            </Label>
+                            <Input
+                                id="img-key"
+                                type="password"
+                                autoComplete="off"
+                                value={imageForm.data.api_key}
+                                placeholder={
+                                    imageGen.has_key
+                                        ? `Tersimpan (••••${imageGen.key_last4})`
+                                        : imageForm.data.driver ===
+                                                'openrouter' &&
+                                            imageGen.has_openrouter_provider
+                                          ? 'Otomatis pakai key Provider OpenRouter'
+                                          : 'Masukkan API key'
+                                }
+                                onChange={(e) =>
+                                    imageForm.setData('api_key', e.target.value)
+                                }
+                                className="h-11"
+                            />
+                            <InputError message={imageForm.errors.api_key} />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="img-credits" className="text-sm">
+                                Biaya kredit per gambar
+                            </Label>
+                            <Input
+                                id="img-credits"
+                                type="number"
+                                min="0"
+                                max="1000"
+                                step="0.5"
+                                value={imageForm.data.credits}
+                                onChange={(e) =>
+                                    imageForm.setData('credits', e.target.value)
+                                }
+                                className="h-11"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Dipotong dari kuota kredit bulanan user (0 untuk
+                                pengguna BYOK).
+                            </p>
+                            <InputError message={imageForm.errors.credits} />
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                        <Button
+                            type="submit"
+                            className="h-10 px-4"
+                            disabled={imageForm.processing}
+                        >
+                            {imageForm.processing && <Spinner />}
+                            Simpan Generate Gambar
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 px-4"
+                            disabled={!canTestImageGen}
+                            onClick={handleTestImageGen}
+                        >
+                            {testingImageGen && <Spinner />}
+                            Uji generate
+                        </Button>
+                        {imageGen.has_key && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-10 px-3 text-lumi-coral hover:text-lumi-coral"
+                                onClick={handleClearImageKey}
                             >
                                 Hapus key
                             </Button>

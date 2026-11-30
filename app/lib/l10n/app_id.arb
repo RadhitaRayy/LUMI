@@ -310,5 +310,19 @@
   "creditsPrevMonth": "Bulan sebelumnya",
   "creditsNextMonth": "Bulan berikutnya",
   "creditsEmptyTitle": "Belum ada pemakaian bulan ini",
-  "creditsEmptyBody": "Jawaban yang memakai key platform akan tercatat di sini beserta potongan kreditnya."
+  "creditsEmptyBody": "Jawaban yang memakai key platform akan tercatat di sini beserta potongan kreditnya.",
+
+  "attachFile": "Lampirkan foto atau dokumen",
+  "attachSheetTitle": "Tambahkan ke pesan",
+  "attachGallery": "Galeri foto",
+  "attachGalleryHint": "JPG, PNG, atau WebP",
+  "attachCamera": "Ambil foto",
+  "attachCameraHint": "Pakai kamera",
+  "attachDocument": "Dokumen",
+  "attachDocumentHint": "PDF, TXT, MD, CSV, atau JSON",
+  "attachUploading": "Mengunggah…",
+  "attachLimitReached": "Maksimal 5 lampiran per pesan.",
+  "attachRemove": "Hapus lampiran",
+  "imagePreviewTitle": "Gambar",
+  "imageLoadFailed": "Gambar gagal dimuat"
 }

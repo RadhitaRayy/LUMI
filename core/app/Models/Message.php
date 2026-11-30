@@ -73,4 +73,10 @@ class Message extends Model
     {
         return $this->hasMany(PendingAction::class)->orderBy('created_at')->orderBy('id');
     }
+
+    /** @return HasMany<Attachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->orderBy('created_at')->orderBy('id');
+    }
 }

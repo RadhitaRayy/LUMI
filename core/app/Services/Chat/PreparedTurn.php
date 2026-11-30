@@ -10,7 +10,7 @@ use App\Models\User;
 final readonly class PreparedTurn
 {
     /**
-     * @param  list<array{role: string, content: string}>  $history
+     * @param  list<array<string, mixed>>  $history
      */
     public function __construct(
         public User $user,

@@ -7,6 +7,7 @@ use App\Events\ConversationUpdated;
 use App\Events\MessageCreated;
 use App\Exceptions\ApiException;
 use App\Llm\ModelResolver;
+use App\Models\Attachment;
 use App\Models\Conversation;
 use App\Models\LlmUsage;
 use App\Models\Message;
@@ -32,8 +33,10 @@ class ChatService
 
     /**
      * Everything that must succeed before the stream starts (errors become normal JSON responses).
+     *
+     * @param  list<string>  $attachmentIds
      */
-    public function prepare(User $user, Conversation $conversation, string $content): PreparedTurn
+    public function prepare(User $user, Conversation $conversation, string $content, array $attachmentIds = []): PreparedTurn
     {
         $model = $this->resolver->for($user);
 
@@ -49,17 +52,36 @@ class ChatService
             }
         }
 
-        $history = $conversation->messages()
+        $uniqueIds = array_values(array_unique($attachmentIds));
+        $attachments = $uniqueIds !== []
+            ? Attachment::query()
+                ->where('user_id', $user->id)
+                ->whereNull('message_id')
+                ->whereIn('id', $uniqueIds)
+                ->get()
+            : collect();
+
+        if ($attachments->count() !== count($uniqueIds)) {
+            throw new ApiException('invalid_attachment', __('One or more attachments are invalid or already used.'), 422);
+        }
+
+        $historyModels = $conversation->messages()
             ->reorder() // the relation sorts oldest-first; we need the newest N
+            ->with('attachments')
             ->where('status', 'complete')
             ->latest('created_at')->latest('id')
             ->limit(self::HISTORY_LIMIT)
-            ->get(['role', 'content'])
+            ->get(['id', 'role', 'content'])
             ->reverse()
-            ->map(fn (Message $m) => ['role' => $m->role, 'content' => $m->content])
-            ->values()
-            ->all();
+            ->values();
 
+        $history = [];
+        $historyCount = $historyModels->count();
+        foreach ($historyModels as $idx => $m) {
+            $history[] = $this->formatMessageForLlm($m, includeImages: ($historyCount - $idx) <= 6);
+        }
+
+        /** @var Message $userMessage */
         $userMessage = $conversation->messages()->create([
             'role' => Message::ROLE_USER,
             'content' => $content,
@@ -68,6 +90,21 @@ class ChatService
             'provider' => $model->providerName,
             'model' => $model->modelId,
         ]);
+
+        if ($attachments->isNotEmpty()) {
+            Attachment::query()
+                ->whereIn('id', $attachments->pluck('id'))
+                ->update([
+                    'conversation_id' => $conversation->id,
+                    'message_id' => $userMessage->id,
+                ]);
+
+            $attachments->each(fn (Attachment $a) => $a->forceFill([
+                'conversation_id' => $conversation->id,
+                'message_id' => $userMessage->id,
+            ]));
+        }
+        $userMessage->setRelation('attachments', $attachments);
 
         $assistant = $conversation->messages()->create([
             'role' => Message::ROLE_ASSISTANT,
@@ -78,8 +115,13 @@ class ChatService
             'model' => $model->modelId,
         ]);
 
+        $firstAttachment = $attachments->first();
+        $titleSource = $content !== ''
+            ? $content
+            : ($firstAttachment !== null ? $firstAttachment->original_name : __('Attachment'));
+
         $conversation->forceFill([
-            'title' => $conversation->title ?? Str::limit(Str::squish($content), 60, '…'),
+            'title' => $conversation->title ?? Str::limit(Str::squish($titleSource), 60, '…'),
             'last_message_at' => now(),
         ])->save();
 
@@ -88,7 +130,7 @@ class ChatService
         broadcast(ConversationUpdated::for($conversation))->toOthers();
 
         // Oldest first, ending with the new user message.
-        $messages = [...$history, ['role' => Message::ROLE_USER, 'content' => $content]];
+        $messages = [...$history, $this->formatMessageForLlm($userMessage, includeImages: true)];
 
         return new PreparedTurn($user, $conversation, $model, $userMessage, $assistant, $messages);
     }
@@ -213,7 +255,7 @@ class ChatService
             'error_code' => $result->errorCode,
         ]);
 
-        $assistant->load(['toolCalls', 'pendingActions']);
+        $assistant->load(['toolCalls', 'pendingActions', 'attachments']);
 
         $conversation->forceFill(['last_message_at' => now()])->save();
 
@@ -221,9 +263,10 @@ class ChatService
         broadcast(ConversationUpdated::for($conversation))->toOthers();
 
         if ($result->status !== 'awaiting_approval') {
-            $creditsUsed = ($modelKeySource === 'platform' && $result->status !== 'error')
+            $tokenCredits = ($modelKeySource === 'platform' && $result->status !== 'error')
                 ? LlmUsage::calculateCredits($result->inputTokens, $result->outputTokens, $creditMultiplier)
                 : 0.0;
+            $creditsUsed = round($tokenCredits + ($modelKeySource === 'platform' ? $result->extraCredits : 0.0), 2);
 
             LlmUsage::create([
                 'user_id' => $user->id,
@@ -248,5 +291,50 @@ class ChatService
                 'output_tokens' => $result->outputTokens,
             ]);
         }
+    }
+
+    /**
+     * Converts a stored message + attachments into the payload passed to the LLM driver.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatMessageForLlm(Message $message, bool $includeImages): array
+    {
+        $text = $message->content;
+        $images = [];
+
+        foreach ($message->attachments as $attachment) {
+            if ($attachment->kind === Attachment::KIND_DOCUMENT) {
+                $safeName = str_replace(['"', '<', '>', "\r", "\n"], '', $attachment->original_name);
+                $body = $attachment->extracted_text ?? '[No readable text could be extracted from this file.]';
+                $body = str_ireplace(
+                    ['</attached_document>', '<attached_document'],
+                    ['[/attached_document]', '[attached_document'],
+                    $body,
+                );
+                $text = trim($text."\n\n<attached_document name=\"{$safeName}\">\n{$body}\n</attached_document>");
+            } elseif ($includeImages && $attachment->kind === Attachment::KIND_IMAGE) {
+                $images[] = [
+                    'disk' => $attachment->disk,
+                    'path' => $attachment->path,
+                    'mime_type' => $attachment->mime_type,
+                ];
+            }
+        }
+
+        if (trim($text) === '' && $images !== []) {
+            $text = 'See attached image.';
+        }
+
+        $payload = [
+            'role' => $message->role,
+            'content' => $text,
+        ];
+
+        if ($images !== []) {
+            $payload['images'] = $images;
+        }
+
+        return $payload;
     }
 }

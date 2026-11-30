@@ -985,4 +985,43 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get creditsEmptyBody =>
       'Jawaban yang memakai key platform akan tercatat di sini beserta potongan kreditnya.';
+
+  @override
+  String get attachFile => 'Lampirkan foto atau dokumen';
+
+  @override
+  String get attachSheetTitle => 'Tambahkan ke pesan';
+
+  @override
+  String get attachGallery => 'Galeri foto';
+
+  @override
+  String get attachGalleryHint => 'JPG, PNG, atau WebP';
+
+  @override
+  String get attachCamera => 'Ambil foto';
+
+  @override
+  String get attachCameraHint => 'Pakai kamera';
+
+  @override
+  String get attachDocument => 'Dokumen';
+
+  @override
+  String get attachDocumentHint => 'PDF, TXT, MD, CSV, atau JSON';
+
+  @override
+  String get attachUploading => 'Mengunggah…';
+
+  @override
+  String get attachLimitReached => 'Maksimal 5 lampiran per pesan.';
+
+  @override
+  String get attachRemove => 'Hapus lampiran';
+
+  @override
+  String get imagePreviewTitle => 'Gambar';
+
+  @override
+  String get imageLoadFailed => 'Gambar gagal dimuat';
 }

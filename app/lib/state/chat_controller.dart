@@ -100,11 +100,11 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  /// Sends [text]. Throws [ApiException] when Core refuses before streaming (e.g. quota_exceeded);
-  /// a failure while streaming is shown on the answer bubble instead.
-  Future<void> send(String text) async {
+  /// Sends [text] and optional uploaded [attachments]. Throws [ApiException] when Core refuses
+  /// before streaming (e.g. quota_exceeded); a failure while streaming is shown on the answer bubble.
+  Future<void> send(String text, {List<AttachmentItem> attachments = const []}) async {
     final content = text.trim();
-    if (content.isEmpty || state.streaming) return;
+    if ((content.isEmpty && attachments.isEmpty) || state.streaming) return;
 
     final userTemp = 'local-${++_tempId}';
     final botTemp = 'local-${++_tempId}';
@@ -114,7 +114,7 @@ class ChatController extends Notifier<ChatState> {
       clearNotice: true,
       messages: [
         ...before,
-        ChatMessage(id: userTemp, role: Role.user, content: content),
+        ChatMessage(id: userTemp, role: Role.user, content: content, attachments: attachments),
         ChatMessage(id: botTemp, role: Role.assistant, content: '', status: MessageStatus.streaming),
       ],
     );
@@ -130,13 +130,17 @@ class ChatController extends Notifier<ChatState> {
         id = conversation.id;
         state = state.copyWith(conversationId: id);
       }
-      final title = state.title ?? _titleFrom(content);
+      final titleSource = content.isNotEmpty ? content : attachments.first.name;
+      final title = state.title ?? _titleFrom(titleSource);
       state = state.copyWith(title: title);
       ref.read(conversationsProvider.notifier).upsert(
         Conversation(id: id, title: title, lastMessageAt: DateTime.now()),
       );
 
-      final response = await _api.openStream(client, 'conversations/$id/messages', {'content': content});
+      final response = await _api.openStream(client, 'conversations/$id/messages', {
+        'content': content,
+        if (attachments.isNotEmpty) 'attachment_ids': [for (final a in attachments) a.id],
+      });
       await for (final event in parseSse(response.stream)) {
         _apply(event, userTemp: userTemp, botTemp: botTemp);
       }
@@ -326,6 +330,9 @@ class ChatController extends Notifier<ChatState> {
           ];
           return m.copyWith(toolCalls: updated);
         });
+      case 'attachment.added':
+        final attachment = AttachmentItem.fromJson(event.data);
+        _replace(_botId ?? botTemp, (m) => m.copyWith(attachments: [...m.attachments, attachment]));
       case 'delta':
         final text = event.data['text'] as String? ?? '';
         _replace(_botId ?? botTemp, (m) => m.copyWith(content: m.content + text));

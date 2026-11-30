@@ -14,11 +14,15 @@ class MessageView extends StatelessWidget {
   const MessageView({
     super.key,
     required this.message,
+    this.resolveUrl,
+    this.authHeaders,
     this.onApproveAction,
     this.onRejectAction,
   });
 
   final ChatMessage message;
+  final Uri Function(String path)? resolveUrl;
+  final Map<String, String>? authHeaders;
   final ValueChanged<PendingActionItem>? onApproveAction;
   final ValueChanged<PendingActionItem>? onRejectAction;
 
@@ -30,25 +34,48 @@ class MessageView extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-                bottomLeft: Radius.circular(20),
-                bottomRight: Radius.circular(6),
-              ),
-            ),
-            child: SelectableText(message.content, style: const TextStyle(fontSize: 15, height: 1.45)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (message.attachments.isNotEmpty) ...[
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final att in message.attachments)
+                      MessageAttachmentView(
+                        attachment: att,
+                        resolveUrl: resolveUrl,
+                        authHeaders: authHeaders,
+                        maxImageWidth: 210,
+                      ),
+                  ],
+                ),
+                if (message.content.isNotEmpty) const SizedBox(height: 6),
+              ],
+              if (message.content.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(20),
+                      topRight: Radius.circular(20),
+                      bottomLeft: Radius.circular(20),
+                      bottomRight: Radius.circular(6),
+                    ),
+                  ),
+                  child: SelectableText(message.content, style: const TextStyle(fontSize: 15, height: 1.45)),
+                ),
+            ],
           ),
         ),
       );
     }
 
     final streaming = message.status == MessageStatus.streaming;
-    final waiting = streaming && message.content.isEmpty;
+    final waiting = streaming && message.content.isEmpty && message.attachments.isEmpty;
     final failed = message.status == MessageStatus.error;
 
     return Row(
@@ -67,6 +94,18 @@ class MessageView extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: ToolCallCard(call: tc),
+                    ),
+                ],
+                if (message.attachments.isNotEmpty) ...[
+                  for (final att in message.attachments)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: MessageAttachmentView(
+                        attachment: att,
+                        resolveUrl: resolveUrl,
+                        authHeaders: authHeaders,
+                        maxImageWidth: 280,
+                      ),
                     ),
                 ],
                 if (waiting || message.content.isNotEmpty)
@@ -548,6 +587,223 @@ Future<bool?> showConfirmActionSheet(
             onPressed: () => Navigator.of(context).pop(false),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// Renders one image card (tappable for pinch-to-zoom) or document chip inside a chat message.
+class MessageAttachmentView extends StatelessWidget {
+  const MessageAttachmentView({
+    super.key,
+    required this.attachment,
+    this.resolveUrl,
+    this.authHeaders,
+    this.maxImageWidth = 260,
+  });
+
+  final AttachmentItem attachment;
+  final Uri Function(String path)? resolveUrl;
+  final Map<String, String>? authHeaders;
+  final double maxImageWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!attachment.isImage) {
+      return Container(
+        constraints: const BoxConstraints(maxWidth: 260),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                attachment.mimeType.contains('pdf')
+                    ? Icons.picture_as_pdf_outlined
+                    : Icons.description_outlined,
+                size: 18,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    attachment.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.text),
+                  ),
+                  Text(
+                    attachment.sizeLabel,
+                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final resolved = resolveUrl?.call(attachment.url).toString() ?? attachment.url;
+    final hasMemory = attachment.localBytes != null && attachment.localBytes!.isNotEmpty;
+
+    Widget buildImage() {
+      if (hasMemory) {
+        return Image.memory(
+          attachment.localBytes!,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _ImageErrorBox(label: context.l10n.imageLoadFailed),
+        );
+      }
+      if (resolved.isEmpty) {
+        return _ImageErrorBox(label: context.l10n.imageLoadFailed);
+      }
+      return Image.network(
+        resolved,
+        headers: authHeaders,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return const SizedBox(
+            width: 220,
+            height: 180,
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
+          );
+        },
+        errorBuilder: (_, _, _) => _ImageErrorBox(label: context.l10n.imageLoadFailed),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => showImagePreviewDialog(
+        context,
+        attachment: attachment,
+        resolvedUrl: resolved,
+        authHeaders: authHeaders,
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: 120, minHeight: 90, maxWidth: maxImageWidth, maxHeight: 300),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: buildImage(),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImageErrorBox extends StatelessWidget {
+  const _ImageErrorBox({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.broken_image_outlined, size: 18, color: AppColors.muted),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Full-screen pinch-to-zoom preview for user photos and Lumi-generated images.
+Future<void> showImagePreviewDialog(
+  BuildContext context, {
+  required AttachmentItem attachment,
+  required String resolvedUrl,
+  Map<String, String>? authHeaders,
+}) {
+  final hasMemory = attachment.localBytes != null && attachment.localBytes!.isNotEmpty;
+  return showDialog<void>(
+    context: context,
+    barrierColor: const Color(0xEE050608),
+    builder: (context) => Dialog.fullscreen(
+      backgroundColor: const Color(0xFF050608),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Text(
+                        attachment.isGenerated ? context.l10n.imagePreviewTitle : attachment.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.l10n.back,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: AppColors.text),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: InteractiveViewer(
+                minScale: 0.7,
+                maxScale: 4.0,
+                child: Center(
+                  child: hasMemory
+                      ? Image.memory(attachment.localBytes!, fit: BoxFit.contain)
+                      : Image.network(
+                          resolvedUrl,
+                          headers: authHeaders,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => _ImageErrorBox(label: context.l10n.imageLoadFailed),
+                        ),
+                ),
+              ),
+            ),
+            if (attachment.prompt != null && attachment.prompt!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Text(
+                  attachment.prompt!,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, height: 1.45, color: AppColors.muted),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );

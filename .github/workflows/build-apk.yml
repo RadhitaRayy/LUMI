@@ -62,41 +62,66 @@ jobs:
           flutter analyze
           flutter test
 
+      - name: Resolve app version
+        id: version
+        run: |
+          RAW_VERSION="$(grep -E '^version:' pubspec.yaml | head -n 1 | awk '{print $2}')"
+          VERSION_NAME="${RAW_VERSION%%+*}"
+          PUBSPEC_BUILD="${RAW_VERSION##*+}"
+          if ! [[ "$PUBSPEC_BUILD" =~ ^[0-9]+$ ]]; then
+            PUBSPEC_BUILD=1
+          fi
+          RUN_NUM="${{ github.run_number }}"
+          BUILD_NUMBER=$(( RUN_NUM > PUBSPEC_BUILD ? RUN_NUM : PUBSPEC_BUILD ))
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Resolved Android version: v${VERSION_NAME} (+${BUILD_NUMBER})"
+
       - name: Build release APK
         env:
           INPUT_API_URL: ${{ inputs.api_base_url }}
           SECRET_API_URL: ${{ secrets.LUMI_API_BASE_URL }}
           INPUT_REVERB_KEY: ${{ inputs.reverb_key }}
           SECRET_REVERB_KEY: ${{ secrets.REVERB_APP_KEY }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.number }}
         run: |
           API_URL="${INPUT_API_URL:-${SECRET_API_URL:-http://127.0.0.1:8000}}"
           REVERB_KEY="${INPUT_REVERB_KEY:-$SECRET_REVERB_KEY}"
-          ARGS=(--release "--dart-define=API_BASE_URL=$API_URL")
+          ARGS=(
+            --release
+            "--build-name=$VERSION_NAME"
+            "--build-number=$BUILD_NUMBER"
+            "--dart-define=API_BASE_URL=$API_URL"
+          )
           if [ -n "$REVERB_KEY" ]; then
             ARGS+=("--dart-define=REVERB_KEY=$REVERB_KEY")
           fi
           flutter build apk "${ARGS[@]}"
 
-      - name: Generate release notes from recent commits
+      - name: Generate release notes
         working-directory: .
         env:
           CUSTOM_NOTES: ${{ inputs.release_notes }}
           BEFORE_SHA: ${{ github.event.before }}
           CURRENT_SHA: ${{ github.sha }}
-          BRANCH_NAME: ${{ github.ref_name }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.number }}
         run: |
           SHORT_SHA="${CURRENT_SHA:0:7}"
           {
-            echo "Lumi ($BRANCH_NAME · $SHORT_SHA)"
+            echo "Lumi v${VERSION_NAME} (build ${BUILD_NUMBER}) · ${SHORT_SHA}"
             echo ""
             if [ -n "$CUSTOM_NOTES" ]; then
               echo "$CUSTOM_NOTES"
+            elif [ -s app/RELEASE_NOTES.md ]; then
+              cat app/RELEASE_NOTES.md
             else
               echo "Update terbaru:"
               if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
-                git log --no-merges --pretty=format:"- %s" "$BEFORE_SHA..$CURRENT_SHA" | head -n 10
+                git log --no-merges --pretty=format:"- %s" "$BEFORE_SHA..$CURRENT_SHA" -- app/ | head -n 5
               else
-                git log --no-merges -n 6 --pretty=format:"- %s"
+                git log --no-merges -n 1 --pretty=format:"- %s" -- app/
               fi
               echo ""
             fi

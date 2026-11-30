@@ -4,6 +4,7 @@ namespace App\Llm;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Storage;
 use Prism\Prism\Exceptions\PrismException;
 use Prism\Prism\Exceptions\PrismProviderOverloadedException;
 use Prism\Prism\Exceptions\PrismRateLimitedException;
@@ -16,6 +17,7 @@ use Prism\Prism\Streaming\Events\TextDeltaEvent;
 use Prism\Prism\Streaming\Events\ToolCallEvent;
 use Prism\Prism\Text\PendingRequest;
 use Prism\Prism\Tool;
+use Prism\Prism\ValueObjects\Media\Image;
 use Prism\Prism\ValueObjects\Messages\AssistantMessage;
 use Prism\Prism\ValueObjects\Messages\ToolResultMessage;
 use Prism\Prism\ValueObjects\Messages\UserMessage;
@@ -144,7 +146,20 @@ class PrismChatDriver implements ChatDriver
                 continue;
             }
 
-            $mapped[] = new UserMessage((string) ($m['content'] ?? ''));
+            $images = [];
+            $rawImages = is_array($m['images'] ?? null) ? $m['images'] : [];
+            foreach ($rawImages as $img) {
+                if (! is_array($img)) {
+                    continue;
+                }
+                $disk = is_string($img['disk'] ?? null) ? $img['disk'] : 'local';
+                $path = is_string($img['path'] ?? null) ? $img['path'] : '';
+                if ($path !== '' && Storage::disk($disk)->exists($path)) {
+                    $images[] = Image::fromStoragePath($path, $disk);
+                }
+            }
+
+            $mapped[] = new UserMessage((string) ($m['content'] ?? ''), $images);
         }
 
         return $mapped;
@@ -187,6 +202,10 @@ class PrismChatDriver implements ChatDriver
             return new LlmException(LlmException::TOOLS_UNSUPPORTED, $message, $e);
         }
 
+        if (in_array($status, [400, 404, 422], true) && $this->looksLikeVisionUnsupported($message)) {
+            return new LlmException(LlmException::VISION_UNSUPPORTED, $message, $e);
+        }
+
         $code = match (true) {
             $e instanceof PrismRateLimitedException, $status === 429 => LlmException::RATE_LIMITED,
             $e instanceof PrismProviderOverloadedException, $e instanceof PrismServerException,
@@ -202,9 +221,27 @@ class PrismChatDriver implements ChatDriver
 
     private function classifyErrorMessage(string $message): string
     {
-        return $this->looksLikeToolsUnsupported($message)
-            ? LlmException::TOOLS_UNSUPPORTED
-            : LlmException::ERROR;
+        if ($this->looksLikeToolsUnsupported($message)) {
+            return LlmException::TOOLS_UNSUPPORTED;
+        }
+
+        if ($this->looksLikeVisionUnsupported($message)) {
+            return LlmException::VISION_UNSUPPORTED;
+        }
+
+        return LlmException::ERROR;
+    }
+
+    private function looksLikeVisionUnsupported(string $message): bool
+    {
+        $lower = strtolower($message);
+
+        return (str_contains($lower, 'image') || str_contains($lower, 'vision') || str_contains($lower, 'multimodal')) && (
+            str_contains($lower, 'not support')
+            || str_contains($lower, 'unsupported')
+            || str_contains($lower, 'does not support')
+            || str_contains($lower, 'no endpoints found that support image')
+        );
     }
 
     private function looksLikeToolsUnsupported(string $message): bool

@@ -106,6 +106,20 @@ class ApiClient {
         : resolved.replace(queryParameters: query);
   }
 
+  /// Resolves a server-relative path (such as `/api/v1/attachments/{id}`) against [baseUrl].
+  Uri resolveUrl(String path) {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return Uri.parse(path);
+    }
+    final clean = path.startsWith('/') ? path.substring(1) : path;
+    return _base.resolve(clean);
+  }
+
+  /// Minimal auth headers for `Image.network` requests to private attachment routes.
+  Map<String, String> get authHeaders => {
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
+
   Map<String, String> headers({bool json = true, String accept = 'application/json'}) => {
     'Accept': accept,
     'Accept-Language': locale,
@@ -173,6 +187,54 @@ class ApiClient {
       reqHeaders: reqHeaders,
       call: () => _client.delete(target, headers: reqHeaders),
     );
+  }
+
+  /// Uploads a single file via `multipart/form-data` (e.g. `POST /api/v1/attachments`).
+  Future<Map<String, dynamic>> uploadMultipart(
+    String path, {
+    required String filename,
+    required List<int> bytes,
+    String field = 'file',
+  }) async {
+    final target = uri(path);
+    final reqHeaders = headers(json: false);
+    final sw = Stopwatch()..start();
+    final logId = logger?.start(
+      method: 'POST',
+      url: target,
+      headers: reqHeaders,
+      body: '[multipart $filename (${bytes.length} bytes)]',
+    );
+
+    final request = http.MultipartRequest('POST', target)
+      ..headers.addAll(reqHeaders)
+      ..files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename));
+
+    final http.Response response;
+    try {
+      final streamed = await _client.send(request).timeout(const Duration(seconds: 60));
+      response = await http.Response.fromStream(streamed);
+    } catch (e) {
+      if (logId != null) logger?.fail(logId, durationMs: sw.elapsedMilliseconds, error: '$e');
+      throw ApiException(status: 0, code: 'network');
+    }
+
+    final text = response.bodyBytes.isEmpty ? '' : utf8.decode(response.bodyBytes);
+    if (logId != null) {
+      logger?.finish(
+        logId,
+        statusCode: response.statusCode,
+        durationMs: sw.elapsedMilliseconds,
+        responseHeaders: response.headers,
+        responseBody: text,
+      );
+    }
+    if (response.statusCode >= 400) {
+      throw _error(response.statusCode, text);
+    }
+    if (text.isEmpty) return const {};
+    final decoded = jsonDecode(text);
+    return decoded is Map<String, dynamic> ? decoded : {'data': decoded};
   }
 
   /// Opens a streamed POST (SSE). The caller owns [client] and closes it to stop the stream.

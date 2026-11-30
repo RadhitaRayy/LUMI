@@ -33,9 +33,10 @@ describe('console tools & audit', function () {
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('console/tools')
-                ->has('tools', 7)
+                ->has('tools', 8)
                 ->where('webSearch.enabled', false)
                 ->where('webSearch.has_key', false)
+                ->where('imageGen.enabled', false)
             );
 
         $this->actingAs($admin)
@@ -118,6 +119,60 @@ describe('console tools & audit', function () {
         $settings->refresh();
         expect($settings->web_search_enabled)->toBeFalse()
             ->and($settings->web_search_api_key)->toBeNull();
+    });
+
+    it('configures and tests image generation settings cleanly', function () {
+        $admin = User::factory()->create(['role' => Role::Superadmin]);
+
+        // Enabling OpenRouter without a key or active OpenRouter provider fails validation.
+        $this->actingAs($admin)
+            ->put('/console/tools/image-gen', [
+                'enabled' => true,
+                'driver' => 'openrouter',
+                'model' => 'google/gemini-2.5-flash-image-preview',
+                'credits' => 5,
+            ])
+            ->assertSessionHasErrors('api_key');
+
+        // Saving Cloudflare config with account ID and token succeeds.
+        $this->actingAs($admin)
+            ->put('/console/tools/image-gen', [
+                'enabled' => true,
+                'driver' => 'cloudflare',
+                'model' => '@cf/black-forest-labs/flux-1-schnell',
+                'account_id' => 'cf-acct-123',
+                'api_key' => 'cf-secret-token-4321',
+                'credits' => 2.5,
+            ])
+            ->assertRedirect();
+
+        $settings = AppSetting::current()->refresh();
+        expect($settings->image_gen_enabled)->toBeTrue()
+            ->and($settings->image_gen_driver)->toBe('cloudflare')
+            ->and($settings->image_gen_account_id)->toBe('cf-acct-123')
+            ->and($settings->image_gen_api_key)->toBe('cf-secret-token-4321')
+            ->and($settings->image_gen_credits)->toBe(2.5);
+
+        $this->actingAs($admin)
+            ->get('/console/tools')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('imageGen.enabled', true)
+                ->where('imageGen.driver', 'cloudflare')
+                ->where('imageGen.has_key', true)
+                ->where('imageGen.key_last4', '4321')
+                ->missing('imageGen.api_key')
+            );
+
+        // Testing image generation calls Cloudflare endpoint cleanly.
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true);
+        Http::fake([
+            'https://api.cloudflare.com/client/v4/accounts/cf-acct-123/ai/run/*' => Http::response($tinyPng, 200, ['Content-Type' => 'image/png']),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/console/tools/image-gen/test')
+            ->assertRedirect();
     });
 
     it('lists and filters audit logs by user, tool, status, and date', function () {

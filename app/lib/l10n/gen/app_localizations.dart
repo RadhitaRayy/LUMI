@@ -1831,6 +1831,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Platform-key answers will appear here with exact credit deductions.'**
   String get creditsEmptyBody;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photo or document'**
+  String get attachFile;
+
+  /// No description provided for @attachSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to message'**
+  String get attachSheetTitle;
+
+  /// No description provided for @attachGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo library'**
+  String get attachGallery;
+
+  /// No description provided for @attachGalleryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG, PNG, or WebP'**
+  String get attachGalleryHint;
+
+  /// No description provided for @attachCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get attachCamera;
+
+  /// No description provided for @attachCameraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your camera'**
+  String get attachCameraHint;
+
+  /// No description provided for @attachDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get attachDocument;
+
+  /// No description provided for @attachDocumentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, TXT, MD, CSV, or JSON'**
+  String get attachDocumentHint;
+
+  /// No description provided for @attachUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get attachUploading;
+
+  /// No description provided for @attachLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach up to 5 files per message.'**
+  String get attachLimitReached;
+
+  /// No description provided for @attachRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get attachRemove;
+
+  /// No description provided for @imagePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get imagePreviewTitle;
+
+  /// No description provided for @imageLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load image'**
+  String get imageLoadFailed;
 }
 
 class _AppLocalizationsDelegate

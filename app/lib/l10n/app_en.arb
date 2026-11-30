@@ -336,5 +336,19 @@
   "creditsPrevMonth": "Previous month",
   "creditsNextMonth": "Next month",
   "creditsEmptyTitle": "No credit usage this month",
-  "creditsEmptyBody": "Platform-key answers will appear here with exact credit deductions."
+  "creditsEmptyBody": "Platform-key answers will appear here with exact credit deductions.",
+
+  "attachFile": "Attach photo or document",
+  "attachSheetTitle": "Add to message",
+  "attachGallery": "Photo library",
+  "attachGalleryHint": "JPG, PNG, or WebP",
+  "attachCamera": "Take a photo",
+  "attachCameraHint": "Use your camera",
+  "attachDocument": "Document",
+  "attachDocumentHint": "PDF, TXT, MD, CSV, or JSON",
+  "attachUploading": "Uploading…",
+  "attachLimitReached": "You can attach up to 5 files per message.",
+  "attachRemove": "Remove attachment",
+  "imagePreviewTitle": "Image",
+  "imageLoadFailed": "Could not load image"
 }
