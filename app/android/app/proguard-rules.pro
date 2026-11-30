@@ -1,0 +1,11 @@
+# Keep Flutter wrapper and plugin classes referenced via reflection.
+-keep class io.flutter.app.** { *; }
+-keep class io.flutter.plugin.** { *; }
+-keep class io.flutter.util.** { *; }
+-keep class io.flutter.view.** { *; }
+-keep class io.flutter.** { *; }
+-keep class io.flutter.plugins.** { *; }
+-keep class dev.flutter.packages.** { *; }
+-keep class com.it_nomads.fluttersecurestorage.** { *; }
+-dontwarn io.flutter.embedding.**
+-dontwarn com.google.crypto.tink.**
